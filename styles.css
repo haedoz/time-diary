@@ -691,3 +691,13 @@ h1,h2,h3{font-size:calc(1.15em * var(--title-scale,1))}
 
 html{background:var(--bg)}
 body{overscroll-behavior-y:none}
+
+/* decisively smaller time + actions everywhere */
+.time-chip{font-size:11px !important;padding:4px 8px !important;min-width:0 !important}
+.entry-actions{gap:6px;margin-top:8px}
+.entry-actions button{width:32px !important;height:32px !important;border-radius:10px !important}
+.entry-actions button svg{width:16px !important;height:16px !important}
+@media(min-width:700px){
+  .time-chip{font-size:11px !important;padding:4px 8px !important}
+  .entry-actions button{width:32px !important;height:32px !important}
+}
