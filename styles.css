@@ -654,3 +654,7 @@ body,button,input,textarea,select{font-family:var(--app-font)}
 .video-load{position:absolute;inset:0;border:0;background:linear-gradient(180deg,rgba(10,16,28,.08),rgba(10,16,28,.45));color:white;font:inherit;font-size:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}
 .video-load span{font-size:13px;font-weight:800}
 .video-load:disabled{font-size:15px;font-weight:800}
+
+html[data-fontfamily="custom"]{--app-font:"TimeDiaryCustom","Apple SD Gothic Neo",sans-serif}
+.font-upload{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:9px 15px;font-weight:800;cursor:pointer}
+.font-segmented{flex-wrap:wrap}

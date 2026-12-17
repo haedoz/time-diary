@@ -927,6 +927,19 @@ function renderStatsCharts(entries) {
   });
 }
 
+async function loadCustomFont() {
+  const saved = localStorage.getItem("timeDiary.customFont.v1");
+  const name = localStorage.getItem("timeDiary.customFontName.v1") || "";
+  const label = $("#fontFileName");
+  if (label) label.textContent = name ? `적용 중: ${name}` : "다운로드한 폰트 파일을 고르면 바로 적용돼.";
+  if (!saved) return;
+  try {
+    const face = new FontFace("TimeDiaryCustom", `url(${saved})`);
+    await face.load();
+    document.fonts.add(face);
+  } catch {}
+}
+
 function applySettings() {
   const settings = data.settings || {};
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -1526,6 +1539,18 @@ function bindEvents() {
   $$("[data-setting]").forEach((button) => {
     button.addEventListener("click", () => updateSetting(button.dataset.setting, button.dataset.value));
   });
+  $("#fontFileInput")?.addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) { toast("폰트 파일은 4MB 이하로 넣어줘."); return; }
+    const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
+    try { localStorage.setItem("timeDiary.customFont.v1", dataUrl); } catch { toast("폰트가 너무 커서 이 기기에 저장하지 못했어."); return; }
+    localStorage.setItem("timeDiary.customFontName.v1", file.name);
+    await loadCustomFont();
+    await updateSetting("fontFamily", "custom");
+    toast("내 폰트를 적용했어.");
+    event.target.value = "";
+  });
   $("#themeGrid").addEventListener("click", (event) => {
     const button = event.target.closest("[data-theme-value]");
     if (button) updateSetting("theme", button.dataset.themeValue);
@@ -1595,7 +1620,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=63", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=64", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
