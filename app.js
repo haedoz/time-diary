@@ -1438,7 +1438,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=38", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=39", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

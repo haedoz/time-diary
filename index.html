@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="new-york" data-pattern="grid">
+<html lang="ko" data-theme="snow" data-pattern="grid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -11,7 +11,18 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=38">
+  <script>
+    try {
+      const saved = JSON.parse(localStorage.getItem("timeDiary.data.v1") || "{}");
+      const settings = saved.settings || {};
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = settings.theme || "snow";
+      document.documentElement.dataset.pattern = settings.pattern || "grid";
+      document.documentElement.dataset.font = settings.font || "small";
+      document.documentElement.dataset.mode = settings.mode === "system" || !settings.mode ? (dark ? "dark" : "light") : settings.mode;
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=39">
 </head>
 <body>
   <div id="app" class="app">
