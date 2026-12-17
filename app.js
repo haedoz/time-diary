@@ -1354,7 +1354,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=30", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=32", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

@@ -1,25 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2f6fb2"/>
-      <stop offset=".55" stop-color="#174a7c"/>
-      <stop offset="1" stop-color="#0d2f52"/>
-    </linearGradient>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#eaf4fb"/>
-      <stop offset="1" stop-color="#bcd9ee"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
-  <circle cx="386" cy="112" r="38" fill="#ffffff" opacity=".92"/>
-  <path d="M0 330c64-26 128-26 192 0s128 26 192 0 96-20 128-8v190H0z" fill="url(#sea)"/>
-  <path d="M0 366c64-24 128-24 192 0s128 24 192 0 96-18 128-6" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/>
-  <path d="M0 416c64-24 128-24 192 0s128 24 192 0 96-18 128-6" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="10" stroke-linecap="round"/>
-  <!-- sailboat -->
-  <path d="M256 108v196" stroke="#123a6d" stroke-width="12" stroke-linecap="round"/>
-  <path d="M268 122c54 44 82 96 88 160H268z" fill="#ffffff"/>
-  <path d="M244 150c-42 36-66 78-74 132h74z" fill="#eef6fb"/>
-  <path d="M150 304h220l-34 54c-8 13-22 20-38 20h-86c-16 0-30-7-38-20z" fill="#ffffff"/>
-  <path d="M150 304h220l-12 20H162z" fill="#d9eaf5"/>
-  <path d="M112 402c28-10 56-10 84 0M316 402c28-10 56-10 84 0" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>
+  <rect width="512" height="512" fill="#ffffff"/>
+  <g fill="none" stroke="#174a7c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 108v190"/>
+    <path d="M272 126c52 42 82 96 90 158H272z" fill="#ffffff"/>
+    <path d="M240 160c-42 34-66 76-73 124h73z" fill="#ffffff"/>
+    <path d="M132 322h248l-34 58H176z" fill="#ffffff"/>
+    <path d="M92 420c34-18 68-18 102 0s68 18 102 0 68-18 102 0" stroke="#7fb2d9"/>
+  </g>
 </svg>

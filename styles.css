@@ -404,3 +404,6 @@ main>.view,#view-diary,#view-settings,#view-stats{padding-left:0;padding-right:0
 /* theme purity */
 html[data-theme="new-york"]{--accent:#e45d68;--accent-strong:#b83f4b;--accent-soft:#f6c3c8;--accent-pale:#f7e8e6;--bg:#f3e4e1}
 .bottom-nav button{color:var(--muted)}
+
+.topbar-title{font-size:1.28rem;font-weight:650;letter-spacing:.34em;text-indent:.34em;color:#174a7c;line-height:1}
+html[data-mode="dark"] .topbar-title{color:#bcd7f2}
