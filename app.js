@@ -10,6 +10,18 @@ const LS = {
   sha: "timeDiary.sha.v1"
 };
 
+const THEMES = [
+  ["yellow", "Yellow", "#e8c87e"], ["blue", "Blue", "#6fb7ba"],
+  ["ink-navy", "Ink Navy", "#2e4a73"], ["ink-red", "Ink Red", "#d43d3d"],
+  ["tangerine", "Tangerine", "#ef8f4d"], ["snow", "Snow", "#9db4cc"],
+  ["azure", "Azure", "#4b8fd6"], ["lilac", "Lilac", "#9a7bc8"],
+  ["baby-peach", "Baby Peach", "#f0b27f"], ["peppermint", "Peppermint", "#4da87a"],
+  ["soda", "Soda", "#79c4dc"], ["sakura", "Sakura", "#ef9fb2"],
+  ["mustard", "Mustard", "#d9ba4e"], ["purple", "Purple", "#8d72c7"],
+  ["paper", "Paper", "#c9ae83"], ["pistachio", "Pistachio", "#a9b86b"],
+  ["slate-blue", "Slate Blue", "#728aa5"], ["new-york", "New York", "#e45d68"]
+];
+
 const state = {
   view: "diary",
   selectedDate: dateKey(new Date()),
@@ -46,7 +58,7 @@ function normalizeData(input) {
     updatedAt: new Date().toISOString(),
     entries: [],
     deleted: {},
-    settings: { mode: "system", theme: "yellow", font: "normal" }
+    settings: { mode: "system", theme: "new-york", font: "small", pattern: "grid" }
   };
   if (!input || typeof input !== "object") return base;
   return {
@@ -434,15 +446,17 @@ function entryCard(entry, { showDate = false } = {}) {
     </div>` : "";
   const tags = entry.tags.length ? `
     <div class="entry-tags">${entry.tags.map((tag) => `<button class="tag-chip" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join("")}</div>` : "";
-  const dateText = showDate ? `${formatDateTitle(entryDateKey(entry))} · ` : "";
+  const dateObj = new Date(entry.datetime);
+  const dateText = showDate ? `${dateObj.getFullYear()}/${String(dateObj.getMonth() + 1).padStart(2, "0")}/${String(dateObj.getDate()).padStart(2, "0")} ${formatTime(entry.datetime)}` : "";
   return `
     <article class="entry-row" data-entry-id="${entry.id}">
       <div class="time-chip">${formatTime(entry.datetime)}</div>
       <div class="entry-card">
-        ${showDate ? `<div class="message">${dateText}${formatTime(entry.datetime)}</div>` : ""}
+        
         ${entry.text ? `<div class="entry-text">${escapeHtml(entry.text)}</div>` : ""}
         ${photos}
         ${tags}
+        ${showDate ? `<div class="entry-date">${dateText}</div>` : ""}
         <div class="entry-actions">
           <button type="button" data-action="edit">수정</button>
           <button type="button" data-action="delete">삭제</button>
@@ -454,14 +468,15 @@ function entryCard(entry, { showDate = false } = {}) {
 function renderTimeline(container, entries, options = {}) {
   container.innerHTML = entries.length
     ? entries.map((entry) => entryCard(entry, options)).join("")
-    : `<div class="empty">${options.emptyText || "아직 기록이 없어. + 버튼으로 첫 기록을 남겨줘."}</div>`;
+    : `<div class="empty">${options.emptyText || "아직 기록이 없어."}</div>`;
   hydratePhotos(container);
 }
 
 function renderCalendar() {
   const month = state.calendarMonth;
   $("#monthTitleBtn").textContent = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" }).format(month);
-  $("#toggleCalendarBtn").textContent = state.calendarExpanded ? "주간 달력으로 접기" : "월간 달력 펼치기";
+  $("#monthNav").hidden = !state.calendarExpanded;
+  $("#toggleCalendarBtn").setAttribute("aria-label", state.calendarExpanded ? "월간 달력 접기" : "월간 달력 펼치기");
 
   const selected = parseDateKey(state.selectedDate);
   let start;
@@ -495,7 +510,7 @@ function renderCalendar() {
 function renderDiary() {
   const entries = entriesForDate(state.selectedDate);
   $("#selectedDateTitle").textContent = formatDateTitle(state.selectedDate);
-  $("#selectedDateMeta").textContent = entries.length ? `${entries.length}개의 기록` : "기록 없음";
+  $("#selectedDateMeta").textContent = `${entries.length}개`;
   renderTimeline($("#timeline"), entries);
   renderCalendar();
 }
@@ -506,38 +521,42 @@ function renderTags() {
     for (const tag of entry.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
   }
   const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"));
-  $("#tagList").innerHTML = tags.length
-    ? tags.map(([tag, count]) => `<button class="tag-chip" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)} ${count}</button>`).join("")
-    : `<div class="empty">아직 태그가 없어.</div>`;
-
-  const results = state.selectedTag
-    ? sortedEntries(data.entries.filter((entry) => entry.tags.includes(state.selectedTag))).reverse()
-    : [];
-  renderTimeline($("#tagResults"), results, {
-    showDate: true,
-    emptyText: state.selectedTag ? `#${state.selectedTag} 기록이 없어.` : "위에서 태그를 골라줘."
-  });
+  $("#tagList").innerHTML = `
+    <button class="tag-pill ${!state.selectedTag ? "active" : ""}" type="button" data-tag-all="1">전체</button>
+    ${tags.map(([tag, count]) => `<button class="tag-pill ${state.selectedTag === tag ? "active" : ""}" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}<small>${count}</small></button>`).join("")}`;
+  const results = sortedEntries(state.selectedTag
+    ? data.entries.filter((entry) => entry.tags.includes(state.selectedTag))
+    : data.entries).reverse();
+  renderTimeline($("#tagResults"), results, { showDate: true, emptyText: "아직 기록이 없어." });
 }
 
 function renderMedia() {
   const items = sortedEntries(data.entries)
     .flatMap((entry) => entry.photos.map((path) => ({ entry, path })))
     .reverse();
-  $("#mediaMeta").textContent = `${items.length}개 항목`;
+  $("#mediaMeta").textContent = `${items.length}개 항목 · 0 B`;
   $("#mediaGrid").innerHTML = items.length
     ? items.map(({ entry, path }) => `
       <figure>
         <img data-photo-path="${escapeHtml(path)}" alt="일기 사진" loading="lazy">
         <figcaption>${entryDateKey(entry).slice(5)} ${formatTime(entry.datetime)}</figcaption>
       </figure>`).join("")
-    : `<div class="empty">아직 사진이 없어.</div>`;
+    : `<div class="media-empty"><span class="media-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-5 3 3 2.5-2.5L20 17"/></svg></span><span>아직 사진이 없어요</span></div>`;
   hydratePhotos($("#mediaGrid"));
 }
 
 function renderSearch() {
   const query = $("#searchInput").value.trim().toLowerCase();
+  const counts = new Map();
+  for (const entry of data.entries) {
+    for (const tag of entry.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
+  }
+  const tags = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  $("#searchTags").innerHTML = !query && tags.length ? `
+    <p class="search-tags-label">태그로 찾기</p>
+    <div class="search-tag-list">${tags.map(([tag, count]) => `<button class="tag-pill" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}<small>${count}</small></button>`).join("")}</div>` : "";
   if (!query) {
-    renderTimeline($("#searchResults"), [], { emptyText: "검색어를 입력해줘." });
+    $("#searchResults").innerHTML = "";
     return;
   }
   const results = sortedEntries(data.entries.filter((entry) =>
@@ -547,17 +566,61 @@ function renderSearch() {
   renderTimeline($("#searchResults"), results, { showDate: true, emptyText: "찾은 기록이 없어." });
 }
 
+function renderThemeGrid() {
+  const current = data.settings.theme || "new-york";
+  $("#themeGrid").innerHTML = THEMES.map(([value, label, color]) => `
+    <button class="theme-btn ${current === value ? "active" : ""}" type="button" data-theme-value="${value}">
+      <span class="theme-swatch" style="--swatch:${color}"></span><span>${label}</span>
+    </button>`).join("");
+  $("#themeName").textContent = THEMES.find(([value]) => value === current)?.[1] || "New York";
+}
+
+function renderAnalysis() {
+  const entries = data.entries;
+  const days = new Set(entries.map(entryDateKey));
+  const now = new Date();
+  const thisMonth = entries.filter((entry) => {
+    const date = new Date(entry.datetime);
+    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  }).length;
+  let streak = 0;
+  const cursor = new Date();
+  if (!days.has(dateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  while (days.has(dateKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  const hours = new Map();
+  for (const entry of entries) {
+    const hour = new Date(entry.datetime).getHours();
+    hours.set(hour, (hours.get(hour) || 0) + 1);
+  }
+  const activeHour = [...hours.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const photoCount = entries.reduce((sum, entry) => sum + entry.photos.length, 0);
+  const rows = [
+    ["전체 기록", `${entries.length}개`],
+    ["기록한 날", `${days.size}일`],
+    ["연속 기록", `${streak}일째`],
+    ["이번 달", `${thisMonth}개`],
+    ["가장 활발한 시간", activeHour === undefined ? "-" : `${activeHour}시쯤`],
+    ["사진", `${photoCount}장 · 0 B`]
+  ];
+  $("#analysisCard").innerHTML = rows.map(([label, value]) => `<div class="list-row"><span>${label}</span><small>${value}</small></div>`).join("");
+}
+
 function applySettings() {
   const settings = data.settings || {};
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const mode = settings.mode === "system" ? (prefersDark ? "dark" : "light") : settings.mode;
   document.documentElement.dataset.mode = mode;
-  document.documentElement.dataset.theme = settings.theme || "yellow";
-  document.documentElement.dataset.font = settings.font || "normal";
-  $("#modeSelect").value = settings.mode || "system";
-  $("#themeSelect").value = settings.theme || "yellow";
-  $("#fontSelect").value = settings.font || "normal";
-  document.querySelector('meta[name="theme-color"]').content = mode === "dark" ? "#202327" : "#f7ead2";
+  document.documentElement.dataset.theme = settings.theme || "new-york";
+  document.documentElement.dataset.font = settings.font || "small";
+  document.documentElement.dataset.pattern = settings.pattern || "grid";
+  $$("[data-setting]").forEach((button) => {
+    button.classList.toggle("active", settings[button.dataset.setting] === button.dataset.value);
+  });
+  renderThemeGrid();
+  document.querySelector('meta[name="theme-color"]').content = mode === "dark" ? "#25272c" : "#f6c3c8";
 }
 
 function renderAll() {
@@ -566,6 +629,7 @@ function renderAll() {
   renderTags();
   renderMedia();
   renderSearch();
+  renderAnalysis();
   updateSyncBadge();
 }
 
@@ -812,12 +876,32 @@ function fillSettingsForm() {
   $("#folderInput").value = config.folder || "diary";
 }
 
+function exportAllMarkdown() {
+  const lines = ["# 시간별 일기", ""];
+  let currentDate = "";
+  for (const entry of sortedEntries()) {
+    const key = entryDateKey(entry);
+    if (key !== currentDate) {
+      currentDate = key;
+      lines.push(`## ${formatDateTitle(key)}`, "");
+    }
+    lines.push(`### ${formatTime(entry.datetime)}`, "", entry.text || "", "");
+    if (entry.tags.length) lines.push(entry.tags.map((tag) => `#${tag}`).join(" "), "");
+    for (const path of entry.photos) lines.push(`- 사진: ${path}`);
+    if (entry.photos.length) lines.push("");
+  }
+  download(`time-diary-${dateKey(new Date())}.md`, lines.join("\n"), "text/markdown");
+}
+
 function bindEvents() {
   $$(".bottom-nav button").forEach((button) => {
     button.addEventListener("click", () => switchView(button.dataset.view));
   });
 
   $("#addBtn").addEventListener("click", () => openComposer());
+  $("#tagWriteBtn").addEventListener("click", () => openComposer());
+  $("#menuBtn").addEventListener("click", () => syncNow());
+  $("#moreBtn").addEventListener("click", () => switchView("settings"));
   $("#syncNowBtn").addEventListener("click", () => syncNow());
   $("#todayBtn").addEventListener("click", () => {
     state.selectedDate = dateKey(new Date());
@@ -852,6 +936,11 @@ function bindEvents() {
   $("#exportDayBtn").addEventListener("click", exportDayMarkdown);
 
   document.addEventListener("click", (event) => {
+    if (event.target.closest("[data-tag-all]")) {
+      state.selectedTag = "";
+      renderTags();
+      return;
+    }
     const tagButton = event.target.closest("[data-tag]");
     if (tagButton) {
       state.selectedTag = tagButton.dataset.tag;
@@ -941,18 +1030,43 @@ function bindEvents() {
     updateSyncBadge();
   });
 
-  for (const [id, key] of [["modeSelect", "mode"], ["themeSelect", "theme"], ["fontSelect", "font"]]) {
-    $(`#${id}`).addEventListener("change", async (event) => {
-      data.settings[key] = event.target.value;
-      data.updatedAt = new Date().toISOString();
-      dirty = true;
-      saveLocal();
-      applySettings();
-      updateSyncBadge();
-      if (isConfigured()) pushRemote({ quiet: true });
-    });
+  async function updateSetting(key, value) {
+    data.settings[key] = value;
+    data.updatedAt = new Date().toISOString();
+    dirty = true;
+    saveLocal();
+    applySettings();
+    updateSyncBadge();
+    if (isConfigured()) pushRemote({ quiet: true });
   }
+  $$("[data-setting]").forEach((button) => {
+    button.addEventListener("click", () => updateSetting(button.dataset.setting, button.dataset.value));
+  });
+  $("#themeGrid").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-theme-value]");
+    if (button) updateSetting("theme", button.dataset.themeValue);
+  });
 
+  $("#exportAllMdBtn").addEventListener("click", exportAllMarkdown);
+  $("#deleteAllBtn").addEventListener("click", async () => {
+    if (!data.entries.length) return toast("지울 기록이 없어.");
+    if (!confirm("모든 기록을 지울까? 이 작업은 되돌릴 수 없어.")) return;
+    const now = new Date().toISOString();
+    for (const entry of data.entries) data.deleted[entry.id] = now;
+    const photos = data.entries.flatMap((entry) => entry.photos);
+    data.entries = [];
+    data.updatedAt = now;
+    dirty = true;
+    saveLocal();
+    renderAll();
+    if (isConfigured()) {
+      const ok = await pushRemote({ quiet: true });
+      toast(ok ? "모든 기록을 지우고 동기화했어." : "기기에서 지웠어. 동기화는 다시 시도할게.");
+      if (ok) for (const path of photos) deleteRemoteFile(path);
+    } else {
+      toast("모든 기록을 지웠어.");
+    }
+  });
   $("#exportJsonBtn").addEventListener("click", () => {
     download(`time-diary-backup-${dateKey(new Date())}.json`, JSON.stringify(data, null, 2));
   });
