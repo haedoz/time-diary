@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=35">
+  <link rel="stylesheet" href="./styles.css?v=37">
 </head>
 <body>
   <div id="app" class="app">
@@ -182,7 +182,7 @@
         <p class="settings-label">데이터</p>
         <div class="card list-card">
           <button id="exportAllMdBtn" class="list-row" type="button"><span>전체 일기 내보내기</span><small>Markdown</small></button>
-          <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>사진 제외</small></button>
+          <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>미디어 제외</small></button>
           <label class="list-row file-label"><span>백업에서 복원</span><small>JSON 파일</small><input id="importJsonInput" type="file" accept="application/json" hidden></label>
           <button id="deleteAllBtn" class="list-row danger-row" type="button"><span>모든 기록 지우기</span></button>
         </div>
@@ -211,12 +211,15 @@
       </div>
       <input id="tagInput" class="tag-input" type="text" placeholder="#태그를 입력해줘 (예: #공부 #감사)">
       <div class="composer-toolbar">
-        <label class="tool-btn" title="사진 추가">
+        <label class="tool-btn" title="사진·동영상·음성 추가">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-5 3 3 2.5-2.5L20 17"/></svg>
-          <input id="photoInput" type="file" accept="image/*" multiple hidden>
+          <input id="photoInput" type="file" accept="image/*,video/*,audio/*" multiple hidden>
         </label>
         <button id="voiceBtn" class="tool-btn" type="button" title="음성 입력">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+        </button>
+        <button id="recordBtn" class="tool-btn" type="button" title="음성 녹음">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></svg>
         </button>
         <button id="tagFocusBtn" class="tool-btn" type="button" title="태그 입력">#</button>
         <span id="composerMessage" class="composer-message"></span>
@@ -227,6 +230,6 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=35" defer></script>
+  <script src="./app.js?v=37" defer></script>
 </body>
 </html>

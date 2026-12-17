@@ -574,21 +574,37 @@ async function photoUrl(path) {
   if (!file) return "";
   const content = file.content || await fetchBlobBase64(file.sha);
   const ext = path.split(".").pop().toLowerCase();
-  const type = ext === "png" ? "image/png" : ext === "gif" ? "image/gif" : ext === "webp" ? "image/webp" : "image/jpeg";
+  const types = { png:"image/png", gif:"image/gif", webp:"image/webp", jpg:"image/jpeg", jpeg:"image/jpeg", mp4:"video/mp4", mov:"video/quicktime", webm:"video/webm", m4v:"video/x-m4v", mp3:"audio/mpeg", m4a:"audio/mp4", wav:"audio/wav", ogg:"audio/ogg", aac:"audio/aac" };
+  const type = types[ext] || "application/octet-stream";
   const url = URL.createObjectURL(base64ToBlob(content, type));
   state.photoUrls.set(path, url);
   return url;
 }
 
+function mediaKind(path) {
+  const ext = path.split(".").pop().toLowerCase();
+  if (["mp4","mov","webm","m4v"].includes(ext)) return "video";
+  if (["mp3","m4a","wav","ogg","aac"].includes(ext)) return "audio";
+  return "image";
+}
+
+function mediaTag(path) {
+  const kind = mediaKind(path);
+  const safe = escapeHtml(path);
+  if (kind === "video") return `<video data-photo-path="${safe}" controls playsinline preload="metadata"></video>`;
+  if (kind === "audio") return `<audio data-photo-path="${safe}" controls preload="metadata"></audio>`;
+  return `<img data-photo-path="${safe}" alt="일기 사진" loading="lazy">`;
+}
+
 async function hydratePhotos(root = document) {
-  const images = [...root.querySelectorAll("img[data-photo-path]")];
-  await Promise.all(images.map(async (img) => {
+  const items = [...root.querySelectorAll("[data-photo-path]")];
+  await Promise.all(items.map(async (item) => {
     try {
-      const url = await photoUrl(img.dataset.photoPath);
-      if (url) img.src = url;
-      else img.alt = "사진을 불러오지 못했어";
+      const url = await photoUrl(item.dataset.photoPath);
+      if (url) item.src = url;
+      else if (item.tagName === "IMG") item.alt = "미디어를 불러오지 못했어";
     } catch {
-      img.alt = "사진을 불러오지 못했어";
+      if (item.tagName === "IMG") item.alt = "미디어를 불러오지 못했어";
     }
   }));
 }
@@ -604,7 +620,7 @@ function entriesForDate(key) {
 function entryCard(entry, { showDate = false } = {}) {
   const photos = entry.photos.length ? `
     <div class="photo-grid ${entry.photos.length === 1 ? "one" : ""}">
-      ${entry.photos.map((path) => `<img data-photo-path="${escapeHtml(path)}" alt="일기 사진" loading="lazy">`).join("")}
+      ${entry.photos.map((path) => mediaTag(path)).join("")}
     </div>` : "";
   const tags = entry.tags.length ? `
     <div class="entry-tags">${entry.tags.map((tag) => `<button class="tag-chip" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join("")}</div>` : "";
@@ -700,10 +716,10 @@ function renderMedia() {
   $("#mediaGrid").innerHTML = items.length
     ? items.map(({ entry, path }) => `
       <figure>
-        <img data-photo-path="${escapeHtml(path)}" alt="일기 사진" loading="lazy">
+        ${mediaTag(path)}
         <figcaption>${entryDateKey(entry).slice(5)} ${formatTime(entry.datetime)}</figcaption>
       </figure>`).join("")
-    : `<div class="media-empty"><span class="media-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-5 3 3 2.5-2.5L20 17"/></svg></span><span>아직 사진이 없어요</span></div>`;
+    : `<div class="media-empty"><span class="media-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-5 3 3 2.5-2.5L20 17"/></svg></span><span>아직 미디어가 없어요</span></div>`;
   hydratePhotos($("#mediaGrid"));
 }
 
@@ -765,7 +781,7 @@ function renderAnalysis() {
     ["연속 기록", `${streak}일째`],
     ["이번 달", `${thisMonth}개`],
     ["가장 활발한 시간", activeHour === undefined ? "-" : `${activeHour}시쯤`],
-    ["사진", `${photoCount}장 · 0 B`]
+    ["미디어", `${photoCount}개 · 0 B`]
   ];
   $("#analysisCard").innerHTML = rows.map(([label, value]) => `<div class="list-row"><span>${label}</span><small>${value}</small></div>`).join("");
   $("#statsSummary").innerHTML = rows.slice(0, 4).map(([label, value]) => `<div class="stat-tile"><small>${label}</small><strong>${value}</strong></div>`).join("");
@@ -935,12 +951,12 @@ function closeComposer() {
 function renderPhotoPreview() {
   const existing = state.existingPhotos.map((path, index) => `
     <div class="preview-item">
-      <img data-photo-path="${escapeHtml(path)}" alt="첨부 사진">
+      ${mediaTag(path)}
       <button type="button" data-remove-existing="${index}" aria-label="사진 삭제">×</button>
     </div>`).join("");
   const pending = state.pendingPhotos.map((item, index) => `
     <div class="preview-item">
-      <img src="${item.url}" alt="첨부할 사진">
+      ${item.file.type.startsWith("video/") ? `<video src="${item.url}" controls playsinline></video>` : item.file.type.startsWith("audio/") ? `<audio src="${item.url}" controls></audio>` : `<img src="${item.url}" alt="첨부할 사진">`}
       <button type="button" data-remove-pending="${index}" aria-label="사진 삭제">×</button>
     </div>`).join("");
   $("#photoPreview").innerHTML = existing + pending;
@@ -959,7 +975,7 @@ async function saveEntry() {
   const text = $("#entryText").value.trim();
   const datetimeValue = $("#entryDateTime").value;
   if (!text && state.pendingPhotos.length === 0 && state.existingPhotos.length === 0) {
-    toast("글이나 사진을 먼저 넣어줘.");
+    toast("글이나 미디어를 먼저 넣어줘.");
     return;
   }
   if (!datetimeValue) {
@@ -981,10 +997,10 @@ async function saveEntry() {
     let uploadedPaths = [];
     if (state.pendingPhotos.length) {
       if (!isConfigured()) {
-        throw new Error("사진은 GitHub 연결 후 저장할 수 있어. 설정에서 이름과 토큰을 입력해줘.");
+        throw new Error("미디어는 GitHub 연결 후 저장할 수 있어. 설정에서 이름과 토큰을 입력해줘.");
       }
       for (let i = 0; i < state.pendingPhotos.length; i += 1) {
-        $("#composerMessage").textContent = `사진 업로드 중 ${i + 1}/${state.pendingPhotos.length}`;
+        $("#composerMessage").textContent = `미디어 업로드 중 ${i + 1}/${state.pendingPhotos.length}`;
         uploadedPaths.push(await uploadPhoto(state.pendingPhotos[i].file, id, i + 1));
       }
     }
@@ -1032,7 +1048,7 @@ async function saveEntry() {
 async function deleteEntry(id) {
   const entry = data.entries.find((item) => item.id === id);
   if (!entry) return;
-  const preview = (entry.text || "사진 기록").slice(0, 40);
+  const preview = (entry.text || "미디어 기록").slice(0, 40);
   if (!confirm(`이 기록을 삭제할까?\n\n"${preview}"\n\n삭제하면 되돌릴 수 없어.`)) return;
   data.entries = data.entries.filter((item) => item.id !== id);
   data.deleted[id] = new Date().toISOString();
@@ -1120,7 +1136,7 @@ function exportDayMarkdown() {
   for (const entry of entries) {
     lines.push(`## ${formatTime(entry.datetime)}`, "", entry.text || "", "");
     if (entry.tags.length) lines.push(entry.tags.map((tag) => `#${tag}`).join(" "), "");
-    for (const path of entry.photos) lines.push(`- 사진: ${path}`);
+    for (const path of entry.photos) lines.push(`- 미디어: ${path}`);
     if (entry.photos.length) lines.push("");
   }
   download(`diary-${state.selectedDate}.md`, lines.join("\n"), "text/markdown");
@@ -1142,7 +1158,7 @@ function exportAllMarkdown() {
     }
     lines.push(`### ${formatTime(entry.datetime)}`, "", entry.text || "", "");
     if (entry.tags.length) lines.push(entry.tags.map((tag) => `#${tag}`).join(" "), "");
-    for (const path of entry.photos) lines.push(`- 사진: ${path}`);
+    for (const path of entry.photos) lines.push(`- 미디어: ${path}`);
     if (entry.photos.length) lines.push("");
   }
   download(`time-diary-${dateKey(new Date())}.md`, lines.join("\n"), "text/markdown");
@@ -1233,13 +1249,48 @@ function bindEvents() {
   });
   $("#tagFocusBtn").addEventListener("click", () => $("#tagInput").focus());
   $("#voiceBtn").addEventListener("click", toggleVoice);
+  let recorder = null;
+  let recordChunks = [];
+  $("#recordBtn").addEventListener("click", async () => {
+    if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast("이 브라우저에서는 직접 녹음이 안 돼. 음성 파일을 첨부해줘.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/mp4", "audio/webm", "audio/ogg"].find((type) => MediaRecorder.isTypeSupported(type)) || "";
+      recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recordChunks = [];
+      recorder.addEventListener("dataavailable", (event) => { if (event.data.size) recordChunks.push(event.data); });
+      recorder.addEventListener("stop", () => {
+        stream.getTracks().forEach((track) => track.stop());
+        $("#recordBtn").classList.remove("listening");
+        $("#composerMessage").textContent = "";
+        const type = recorder.mimeType || "audio/mp4";
+        const ext = type.includes("webm") ? "webm" : type.includes("ogg") ? "ogg" : "m4a";
+        const file = new File(recordChunks, `voice-${Date.now()}.${ext}`, { type });
+        if (state.existingPhotos.length + state.pendingPhotos.length >= 10) { toast("미디어는 기록 하나에 최대 10개까지야."); return; }
+        state.pendingPhotos.push({ file, url: URL.createObjectURL(file) });
+        renderPhotoPreview();
+        toast("음성 기록을 첨부했어.");
+      });
+      recorder.start();
+      $("#recordBtn").classList.add("listening");
+      $("#composerMessage").textContent = "녹음 중… 다시 누르면 멈춰.";
+    } catch {
+      toast("마이크 권한을 허용해줘.");
+    }
+  });
   $("#composerBackdrop").addEventListener("click", (event) => {
     if (event.target === event.currentTarget) closeComposer();
   });
   $("#photoInput").addEventListener("change", (event) => {
-    const files = [...event.target.files];
+    const allFiles = [...event.target.files];
+    const files = allFiles.filter((file) => file.size <= 25 * 1024 * 1024);
+    if (files.length < allFiles.length) toast("25MB가 넘는 파일은 GitHub에 올리기 어려워서 제외했어.");
     const room = Math.max(0, 10 - state.existingPhotos.length - state.pendingPhotos.length);
-    if (files.length > room) toast(`사진은 기록 하나에 최대 10장까지야. ${room}장만 추가했어.`);
+    if (files.length > room) toast(`미디어는 기록 하나에 최대 10개까지야. ${room}개만 추가했어.`);
     for (const file of files.slice(0, room)) {
       state.pendingPhotos.push({ file, url: URL.createObjectURL(file) });
     }
@@ -1250,11 +1301,11 @@ function bindEvents() {
     const existing = event.target.closest("[data-remove-existing]");
     const pending = event.target.closest("[data-remove-pending]");
     if (existing) {
-      if (!confirm("이 사진을 기록에서 삭제할까? 저장하면 사진 파일도 삭제돼.")) return;
+      if (!confirm("이 미디어를 기록에서 삭제할까? 저장하면 파일도 삭제돼.")) return;
       state.existingPhotos.splice(Number(existing.dataset.removeExisting), 1);
     }
     if (pending) {
-      if (!confirm("첨부한 이 사진을 삭제할까?")) return;
+      if (!confirm("첨부한 이 미디어를 삭제할까?")) return;
       const [removed] = state.pendingPhotos.splice(Number(pending.dataset.removePending), 1);
       if (removed) URL.revokeObjectURL(removed.url);
     }
@@ -1387,7 +1438,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=35", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=37", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
