@@ -952,7 +952,7 @@ function applySettings() {
 }
 
 function renderAll() {
-  $("#todayLabel").textContent = formatDateTitle(dateKey(new Date()));
+  const todayLabel = $("#todayLabel"); if (todayLabel) todayLabel.textContent = formatDateTitle(dateKey(new Date()));
   renderDiary();
   renderTags();
   renderMedia();
@@ -1636,7 +1636,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=80", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=81", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

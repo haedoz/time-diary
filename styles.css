@@ -831,3 +831,6 @@ body::before{display:none}
 .save-btn{margin-left:auto;width:52px;height:52px;border-radius:50%;background:var(--accent-soft);color:#5b4a1f;font-size:20px}
 .photo-preview{display:flex;gap:8px;order:-1}
 .photo-preview img{width:92px;height:92px;object-fit:cover;border-radius:8px}
+
+.bottom-nav{transform:none !important;width:100vw !important;max-width:none !important;left:0 !important;right:auto !important}
+#addBtn{width:64px;height:64px}
