@@ -1422,7 +1422,7 @@ function bindEvents() {
   $("#nowBtn").addEventListener("click", () => {
     $("#entryDateTime").value = toLocalInputValue(new Date());
   });
-  $("#tagFocusBtn").addEventListener("click", () => $("#tagInput").focus());
+  $("#tagFocusBtn").addEventListener("click", () => { const input = $("#tagInput"); input.style.display = "block"; input.focus(); });
     let recorder = null;
   let recordChunks = [];
   $("#recorderWave").innerHTML = Array.from({length:56},(_,i)=>`<i style="height:${5+Math.abs(Math.sin(i*1.35))*34}px"></i>`).join("");
@@ -1636,7 +1636,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=82", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=85", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

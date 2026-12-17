@@ -23,7 +23,7 @@
     } catch {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;600;800&family=Noto+Serif+KR:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=82">
+  <link rel="stylesheet" href="./styles.css?v=85">
 </head>
 <body>
   <div id="app" class="app">
@@ -215,7 +215,7 @@
           <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>미디어 제외</small></button>
           <label class="list-row file-label"><span>백업에서 복원</span><small>JSON 파일</small><input id="importJsonInput" type="file" accept="application/json" hidden></label>
           <button id="deleteAllBtn" class="list-row danger-row" type="button"><span>모든 기록 지우기</span></button>
-          <button id="forceUpdateBtn" class="wide-btn" type="button">새 버전 강제 적용</button><p class="message">타임일기 v82</p>
+          <button id="forceUpdateBtn" class="wide-btn" type="button">새 버전 강제 적용</button><p class="message">타임일기 v85</p>
         </div>
         </div>
       </section>
@@ -235,14 +235,15 @@
   <div id="composerBackdrop" class="backdrop" hidden>
     <section id="composer" class="composer" aria-label="기록 작성">
       <div class="composer-handle"></div>
-      <textarea id="entryText" rows="9" placeholder="지금 무슨 일이 있었나요?"></textarea>
       <div id="photoPreview" class="photo-preview"></div>
+      <textarea id="entryText" rows="5" placeholder=""></textarea>
       <div class="composer-meta">
         <input id="entryDateTime" type="datetime-local">
         <button id="nowBtn" class="pill-btn" type="button">지금</button>
       </div>
-      <input id="tagInput" class="tag-input" type="text" placeholder="#태그를 입력해줘 (예: #공부 #감사)">
+      <input id="tagInput" class="tag-input" type="text" placeholder="#태그">
       <div class="composer-toolbar">
+        <label class="tool-btn" title="카메라"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" capture="environment" hidden onchange="document.querySelector('#photoInput').files=this.files;document.querySelector('#photoInput').dispatchEvent(new Event('change'))"></label>
         <label class="tool-btn" title="사진·동영상·음성 추가">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-5 3 3 2.5-2.5L20 17"/></svg>
           <input id="photoInput" type="file" accept="image/*,video/*,audio/*" multiple hidden>
@@ -285,6 +286,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=82" defer></script>
+  <script src="./app.js?v=85" defer></script>
 </body>
 </html>
