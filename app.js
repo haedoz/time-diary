@@ -7,7 +7,9 @@ const LS = {
   config: "timeDiary.githubConfig.v1",
   data: "timeDiary.data.v1",
   dirty: "timeDiary.dirty.v1",
-  sha: "timeDiary.sha.v1"
+  sha: "timeDiary.sha.v1",
+  deviceId: "timeDiary.deviceId.v1",
+  presenceOff: "timeDiary.presenceOff.v1"
 };
 
 const THEMES = [
@@ -36,6 +38,8 @@ const state = {
   lastSyncAt: null,
   photoUrls: new Map(),
   recognition: null,
+  devices: [],
+  lastPresenceAt: 0,
   listening: false
 };
 
@@ -366,7 +370,125 @@ async function syncNow(options = {}) {
     switchView("settings");
     return false;
   }
-  return dirty ? pushRemote(options) : pullRemote(options);
+  const ok = dirty ? await pushRemote(options) : await pullRemote(options);
+  if (ok) refreshDevices({ force: true });
+  return ok;
+}
+
+
+function currentDeviceId() {
+  let id = localStorage.getItem(LS.deviceId);
+  if (!id) {
+    id = uid();
+    localStorage.setItem(LS.deviceId, id);
+  }
+  return id;
+}
+
+function currentDeviceInfo() {
+  const ua = navigator.userAgent || "";
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let name = "웹 브라우저";
+  if (/iPhone/.test(ua)) name = "아이폰";
+  else if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) name = "아이패드";
+  else if (/Macintosh|Mac OS/.test(ua)) name = "Mac";
+  else if (/Android/.test(ua)) name = "안드로이드";
+  else if (/Windows/.test(ua)) name = "Windows";
+  return {
+    id: currentDeviceId(),
+    name,
+    kind: standalone ? "홈화면 웹앱" : "웹 브라우저",
+    lastSeen: new Date().toISOString()
+  };
+}
+
+function devicesPath() {
+  return `${cleanFolder()}/devices.json`;
+}
+
+async function fetchDevices() {
+  const branch = encodeURIComponent(config.branch || "main");
+  const file = await githubRequest(devicesPath(), { query: `?ref=${branch}`, allow404: true });
+  if (!file) return { devices: [], sha: "" };
+  const content = file.content || await fetchBlobBase64(file.sha);
+  const parsed = JSON.parse(base64ToUtf8(content));
+  return { devices: Array.isArray(parsed.devices) ? parsed.devices : [], sha: file.sha };
+}
+
+async function saveDevices(devices, sha) {
+  const body = {
+    message: `diary: update devices ${new Date().toISOString()}`,
+    content: utf8ToBase64(JSON.stringify({ devices }, null, 2)),
+    branch: config.branch || "main"
+  };
+  if (sha) body.sha = sha;
+  await githubRequest(devicesPath(), { method: "PUT", body });
+}
+
+function relativeTime(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(diff) || diff < 150000) return "접속 중";
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 60) return `${minutes}분 전`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}시간 전`;
+  return `${Math.floor(hours / 24)}일 전`;
+}
+
+function renderDevices() {
+  const list = $("#deviceList");
+  if (!list) return;
+  const devices = [...state.devices].sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen));
+  $("#deviceCount").textContent = String(devices.length);
+  if (!devices.length) {
+    list.innerHTML = `<p class="device-empty">${isConfigured() ? "아직 등록된 기기가 없어." : "연결하면 이 기기가 여기에 보여."}</p>`;
+    return;
+  }
+  const myId = currentDeviceId();
+  list.innerHTML = devices.map((device) => {
+    const online = Date.now() - new Date(device.lastSeen).getTime() < 150000;
+    return `<div class="device-row">
+      <span class="device-dot${online ? " online" : ""}"></span>
+      <div class="device-main"><strong>${escapeHtml(device.name || "기기")}</strong>${device.id === myId ? `<span class="device-me">이 기기</span>` : ""}<small>${escapeHtml(device.kind || "웹 브라우저")} · ${relativeTime(device.lastSeen)}</small></div>
+      <button type="button" class="device-delete" data-delete-device="${escapeHtml(device.id)}" aria-label="${escapeHtml(device.name || "기기")} 삭제">🗑</button>
+    </div>`;
+  }).join("");
+}
+
+async function refreshDevices({ force = false } = {}) {
+  if (!isConfigured()) { state.devices = []; renderDevices(); return; }
+  if (!force && Date.now() - state.lastPresenceAt < 60000) return;
+  state.lastPresenceAt = Date.now();
+  try {
+    const remote = await fetchDevices();
+    let devices = remote.devices;
+    if (localStorage.getItem(LS.presenceOff) !== "1") {
+      const me = currentDeviceInfo();
+      devices = [me, ...devices.filter((device) => device.id !== me.id)];
+      await saveDevices(devices, remote.sha);
+    }
+    state.devices = devices;
+    renderDevices();
+  } catch {
+    // 기기 목록 실패가 일기 동기화를 막지 않게 한다.
+  }
+}
+
+async function deleteDevice(id) {
+  const device = state.devices.find((item) => item.id === id);
+  if (!device) return;
+  if (!confirm(`'${device.name || "기기"}'를 동기화 기기 목록에서 삭제할까?\n\n일기 기록은 지워지지 않아.`)) return;
+  try {
+    const remote = await fetchDevices();
+    const devices = remote.devices.filter((item) => item.id !== id);
+    await saveDevices(devices, remote.sha);
+    if (id === currentDeviceId()) localStorage.setItem(LS.presenceOff, "1");
+    state.devices = devices;
+    renderDevices();
+    toast("기기 목록에서 삭제했어.");
+  } catch (error) {
+    toast(syncErrorMessage(error));
+  }
 }
 
 function syncErrorMessage(error) {
@@ -878,7 +1000,8 @@ async function saveEntry() {
 async function deleteEntry(id) {
   const entry = data.entries.find((item) => item.id === id);
   if (!entry) return;
-  if (!confirm("이 기록을 삭제할까?")) return;
+  const preview = (entry.text || "사진 기록").slice(0, 40);
+  if (!confirm(`이 기록을 삭제할까?\n\n"${preview}"\n\n삭제하면 되돌릴 수 없어.`)) return;
   data.entries = data.entries.filter((item) => item.id !== id);
   data.deleted[id] = new Date().toISOString();
   data.updatedAt = new Date().toISOString();
@@ -974,8 +1097,6 @@ function exportDayMarkdown() {
 function fillSettingsForm() {
   $("#repoNameInput").value = config.name || "";
   $("#tokenInput").value = config.token || "";
-  $("#branchInput").value = config.branch || "main";
-  $("#folderInput").value = config.folder || "diary";
 }
 
 function exportAllMarkdown() {
@@ -1013,6 +1134,10 @@ function bindEvents() {
     setTimeout(() => $("#searchInput").focus({ preventScroll: true }), 80);
   });
   $("#syncNowBtn").addEventListener("click", () => syncNow());
+  $("#deviceList").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-delete-device]");
+    if (button) deleteDevice(button.dataset.deleteDevice);
+  });
   $("#todayBtn").addEventListener("click", () => {
     state.selectedDate = dateKey(new Date());
     state.calendarMonth = startOfMonth(new Date());
@@ -1092,8 +1217,12 @@ function bindEvents() {
   $("#photoPreview").addEventListener("click", (event) => {
     const existing = event.target.closest("[data-remove-existing]");
     const pending = event.target.closest("[data-remove-pending]");
-    if (existing) state.existingPhotos.splice(Number(existing.dataset.removeExisting), 1);
+    if (existing) {
+      if (!confirm("이 사진을 기록에서 삭제할까? 저장하면 사진 파일도 삭제돼.")) return;
+      state.existingPhotos.splice(Number(existing.dataset.removeExisting), 1);
+    }
     if (pending) {
+      if (!confirm("첨부한 이 사진을 삭제할까?")) return;
       const [removed] = state.pendingPhotos.splice(Number(pending.dataset.removePending), 1);
       if (removed) URL.revokeObjectURL(removed.url);
     }
@@ -1110,8 +1239,8 @@ function bindEvents() {
     config = {
       name: $("#repoNameInput").value.trim(),
       token: $("#tokenInput").value.trim(),
-      branch: $("#branchInput").value.trim() || "main",
-      folder: $("#folderInput").value.trim() || "diary"
+      branch: config.branch || "main",
+      folder: config.folder || "diary"
     };
     if (!/^[^/\s]+\/[^/\s]+$/.test(config.name)) {
       $("#syncMessage").textContent = "이름은 사용자이름/레포이름 형식으로 입력해줘.";
@@ -1122,12 +1251,13 @@ function bindEvents() {
       return;
     }
     saveConfig();
+    localStorage.removeItem(LS.presenceOff);
     $("#syncMessage").textContent = "연결 확인 중…";
     const ok = dirty ? await pushRemote({ quiet: true }) : await pullRemote({ quiet: true });
     $("#syncMessage").textContent = ok
       ? "연결됐어. 다른 기기에서도 같은 이름과 토큰을 입력하면 동기화돼."
       : "연결하지 못했어. 이름, 토큰 권한, 브랜치를 확인해줘.";
-    if (ok) toast("GitHub 동기화가 연결됐어.");
+    if (ok) { toast("GitHub 동기화가 연결됐어."); refreshDevices({ force: true }); }
     updateSyncBadge();
   });
 
@@ -1160,7 +1290,8 @@ function bindEvents() {
   $("#exportAllMdBtn").addEventListener("click", exportAllMarkdown);
   $("#deleteAllBtn").addEventListener("click", async () => {
     if (!data.entries.length) return toast("지울 기록이 없어.");
-    if (!confirm("모든 기록을 지울까? 이 작업은 되돌릴 수 없어.")) return;
+    if (!confirm(`모든 기록 ${data.entries.length}개를 지울까? 이 작업은 되돌릴 수 없어.`)) return;
+    if (!confirm("정말로 모든 기록을 삭제할까? 한 번 더 확인할게.")) return;
     const now = new Date().toISOString();
     for (const entry of data.entries) data.deleted[entry.id] = now;
     const photos = data.entries.flatMap((entry) => entry.photos);
@@ -1185,6 +1316,7 @@ function bindEvents() {
     if (!file) return;
     try {
       const imported = normalizeData(JSON.parse(await file.text()));
+      if (!confirm(`백업 기록 ${imported.entries.length}개를 가져올까? 현재 기록과 합쳐지고 동기화돼.`)) return;
       data = mergeData(data, imported);
       dirty = true;
       saveLocal();
