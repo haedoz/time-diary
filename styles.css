@@ -610,3 +610,25 @@ body,button,input,textarea,select{font-family:var(--app-font)}
 .font-segmented button[data-value="serif"]{font-family:"Noto Serif KR",serif}
 .font-segmented button[data-value="rounded"]{font-family:"Gowun Dodum",sans-serif}
 .font-segmented button[data-value="hand"]{font-family:"Gaegu",cursive;font-size:1.05em}
+
+/* icon actions + wide time */
+.entry-actions{gap:10px}
+.entry-actions button{width:54px;height:54px;padding:0;border-radius:17px;background:linear-gradient(180deg,#fff,var(--surface-2));border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 5px 16px rgba(45,55,70,.07)}
+.entry-actions button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.entry-actions button[data-action="edit"]{color:#3f4a5a;background:linear-gradient(180deg,#fff,var(--surface-2));border-color:var(--line)}
+.entry-actions button[data-action="delete"]{color:#c92a42;background:linear-gradient(180deg,#fff,#fff5f6);border-color:#f3d4da}
+@media (min-width:700px){.time-chip{padding:8px 12px;font-size:.9rem;min-width:64px}}
+@media (min-width:900px){.time-chip{padding:10px 14px;font-size:1rem;min-width:72px}}
+
+/* pretty confirm popup */
+.confirm-backdrop{position:fixed;inset:0;z-index:130;background:rgba(25,32,45,.38);backdrop-filter:blur(10px);display:grid;place-items:center;padding:22px}
+.confirm-backdrop[hidden]{display:none}
+.confirm-card{width:min(360px,100%);background:var(--surface);border-radius:30px;padding:28px 24px 22px;text-align:center;box-shadow:0 28px 80px rgba(30,40,60,.25);animation:confirmIn .18s ease-out}
+@keyframes confirmIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.confirm-icon{width:58px;height:58px;margin:0 auto 16px;border-radius:20px;background:#fff1f2;display:grid;place-items:center;font-size:27px}
+.confirm-card h2{margin:0 0 10px;font-size:21px}
+.confirm-card p{margin:0;color:var(--muted);line-height:1.55;word-break:keep-all}
+.confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
+.confirm-actions button{border:0;border-radius:17px;padding:15px;font:inherit;font-weight:900;cursor:pointer}
+#confirmCancel{background:var(--surface-2);color:var(--text)}
+#confirmOk{background:#e11d48;color:white;box-shadow:0 10px 24px rgba(225,29,72,.25)}

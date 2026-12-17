@@ -1,9 +1,9 @@
-const CACHE_NAME = "time-diary-v58";
+const CACHE_NAME = "time-diary-v60";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=58",
-  "./app.js?v=58",
+  "./styles.css?v=60",
+  "./app.js?v=60",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-180.png",

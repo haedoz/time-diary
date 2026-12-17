@@ -149,6 +149,20 @@ function escapeHtml(value) {
   }[char]));
 }
 
+function confirmDialog(message, { title = "삭제할까요?", okLabel = "삭제" } = {}) {
+  return new Promise((resolve) => {
+    const backdrop = $("#confirmBackdrop");
+    $("#confirmTitle").textContent = title;
+    $("#confirmMessage").textContent = message;
+    $("#confirmOk").textContent = okLabel;
+    backdrop.hidden = false;
+    const done = (value) => { backdrop.hidden = true; $("#confirmCancel").onclick = null; $("#confirmOk").onclick = null; backdrop.onclick = null; resolve(value); };
+    $("#confirmCancel").onclick = () => done(false);
+    $("#confirmOk").onclick = () => done(true);
+    backdrop.onclick = (event) => { if (event.target === backdrop) done(false); };
+  });
+}
+
 function toast(message) {
   const el = $("#toast");
   el.textContent = message;
@@ -513,7 +527,7 @@ async function refreshDevices({ force = false } = {}) {
 async function deleteDevice(id) {
   const device = state.devices.find((item) => item.id === id);
   if (!device) return;
-  if (!confirm(`'${device.name || "기기"}'를 동기화 기기 목록에서 삭제할까?\n\n일기 기록은 지워지지 않아.`)) return;
+  if (!await confirmDialog(`'${device.name || "기기"}'를 동기화 기기 목록에서 삭제할까요? 일기 기록은 지워지지 않아요.`)) return;
   try {
     const remote = await fetchDevices();
     const devices = remote.devices.filter((item) => item.id !== id);
@@ -675,8 +689,8 @@ function entryCard(entry, { showDate = false } = {}) {
         ${tags}
         ${showDate ? `<div class="entry-date">${dateText}</div>` : ""}
         <div class="entry-actions">
-          <button type="button" data-action="edit">수정</button>
-          <button type="button" data-action="delete">삭제</button>
+          <button type="button" data-action="delete" aria-label="삭제" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
+          <button type="button" data-action="edit" aria-label="수정" title="수정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4L8 20H4v-4L14.5 5.5Z"/><path d="m12.5 7.5 4 4"/></svg></button>
         </div>
       </div>
     </article>`;
@@ -1113,7 +1127,7 @@ async function deleteEntry(id) {
   const entry = data.entries.find((item) => item.id === id);
   if (!entry) return;
   const preview = (entry.text || "미디어 기록").slice(0, 40);
-  if (!confirm(`이 기록을 삭제할까?\n\n"${preview}"\n\n삭제하면 되돌릴 수 없어.`)) return;
+  if (!await confirmDialog(`"${preview}" 기록을 삭제하면 되돌릴 수 없어요.`)) return;
   data.entries = data.entries.filter((item) => item.id !== id);
   data.deleted[id] = new Date().toISOString();
   data.updatedAt = new Date().toISOString();
@@ -1421,15 +1435,15 @@ function bindEvents() {
     event.target.value = "";
     renderPhotoPreview();
   });
-  $("#photoPreview").addEventListener("click", (event) => {
+  $("#photoPreview").addEventListener("click", async (event) => {
     const existing = event.target.closest("[data-remove-existing]");
     const pending = event.target.closest("[data-remove-pending]");
     if (existing) {
-      if (!confirm("이 미디어를 기록에서 삭제할까? 저장하면 파일도 삭제돼.")) return;
+      if (!await confirmDialog("이 미디어를 기록에서 삭제할까요? 저장하면 파일도 삭제돼요.")) return;
       state.existingPhotos.splice(Number(existing.dataset.removeExisting), 1);
     }
     if (pending) {
-      if (!confirm("첨부한 이 미디어를 삭제할까?")) return;
+      if (!await confirmDialog("첨부한 이 미디어를 삭제할까요?")) return;
       const [removed] = state.pendingPhotos.splice(Number(pending.dataset.removePending), 1);
       if (removed) URL.revokeObjectURL(removed.url);
     }
@@ -1469,8 +1483,8 @@ function bindEvents() {
     updateSyncBadge();
   });
 
-  $("#disconnectBtn").addEventListener("click", () => {
-    if (!confirm("이 기기에서 토큰을 지울까? 일기 데이터는 지워지지 않아.")) return;
+  $("#disconnectBtn").addEventListener("click", async () => {
+    if (!await confirmDialog("이 기기에서 토큰을 지울까요? 일기 데이터는 지워지지 않아요.", { title: "토큰을 지울까요?" })) return;
     config.token = "";
     saveConfig();
     fillSettingsForm();
@@ -1498,8 +1512,8 @@ function bindEvents() {
   $("#exportAllMdBtn").addEventListener("click", exportAllMarkdown);
   $("#deleteAllBtn").addEventListener("click", async () => {
     if (!data.entries.length) return toast("지울 기록이 없어.");
-    if (!confirm(`모든 기록 ${data.entries.length}개를 지울까? 이 작업은 되돌릴 수 없어.`)) return;
-    if (!confirm("정말로 모든 기록을 삭제할까? 한 번 더 확인할게.")) return;
+    if (!await confirmDialog(`모든 기록 ${data.entries.length}개를 지우면 되돌릴 수 없어요.`)) return;
+    if (!await confirmDialog("정말로 모든 기록을 삭제할까요?")) return;
     const now = new Date().toISOString();
     for (const entry of data.entries) data.deleted[entry.id] = now;
     const photos = data.entries.flatMap((entry) => entry.photos);
@@ -1524,7 +1538,7 @@ function bindEvents() {
     if (!file) return;
     try {
       const imported = normalizeData(JSON.parse(await file.text()));
-      if (!confirm(`백업 기록 ${imported.entries.length}개를 가져올까? 현재 기록과 합쳐지고 동기화돼.`)) return;
+      if (!await confirmDialog(`백업 기록 ${imported.entries.length}개를 가져올까요? 현재 기록과 합쳐지고 동기화돼요.`, { title: "백업을 가져올까요?", okLabel: "가져오기" })) return;
       data = mergeData(data, imported);
       dirty = true;
       saveLocal();
@@ -1559,7 +1573,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=58", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=60", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
