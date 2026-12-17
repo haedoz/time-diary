@@ -437,3 +437,5 @@ html[data-mode="dark"] .topbar-title{color:#bcd7f2}
 .photo-grid audio,.media-grid audio{width:100%;align-self:center}
 .preview-item video{width:100%;height:100%;object-fit:cover;display:block}
 .preview-item audio{width:100%}
+
+.fab{bottom:calc(88px + env(safe-area-inset-bottom))}
