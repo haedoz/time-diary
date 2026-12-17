@@ -23,21 +23,10 @@
     } catch {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;600;800&family=Noto+Serif+KR:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=78">
+  <link rel="stylesheet" href="./styles.css?v=79">
 </head>
 <body>
   <div id="app" class="app">
-    <header class="topbar">
-      <button id="todayTopBtn" class="round-btn" type="button" aria-label="오늘로 이동" title="오늘">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="m9.5 15.5 2 2 3.5-4"/></svg>
-      </button>
-      <div class="topbar-title">HAEDO</div>
-      <button id="searchBtn" class="round-btn" type="button" aria-label="검색" title="검색">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-      </button>
-      <span id="todayLabel" class="sr-only"></span>
-      <h1 class="sr-only">시간별 일기</h1>
-    </header>
 
     <main>
       <section id="view-diary" class="view active" aria-label="일기">
@@ -53,6 +42,9 @@
               </button>
               <button id="toggleCalendarBtn" class="soft-icon-btn" type="button" aria-label="월간 달력 펼치기" title="달력 펼치기">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg>
+              </button>
+              <button id="searchBtn" class="soft-icon-btn" type="button" aria-label="검색" title="검색">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
               </button>
               <button id="todayBtn" class="soft-icon-btn" type="button" aria-label="오늘로 이동" title="오늘">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.4"/></svg>
@@ -223,7 +215,7 @@
           <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>미디어 제외</small></button>
           <label class="list-row file-label"><span>백업에서 복원</span><small>JSON 파일</small><input id="importJsonInput" type="file" accept="application/json" hidden></label>
           <button id="deleteAllBtn" class="list-row danger-row" type="button"><span>모든 기록 지우기</span></button>
-          <button id="forceUpdateBtn" class="wide-btn" type="button">새 버전 강제 적용</button><p class="message">타임일기 v78</p>
+          <button id="forceUpdateBtn" class="wide-btn" type="button">새 버전 강제 적용</button><p class="message">타임일기 v79</p>
         </div>
         </div>
       </section>
@@ -293,6 +285,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=78" defer></script>
+  <script src="./app.js?v=79" defer></script>
 </body>
 </html>

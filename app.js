@@ -1326,7 +1326,7 @@ function bindEvents() {
 
   $("#addBtn").addEventListener("click", () => openComposer());
   $("#tagWriteBtn").addEventListener("click", () => openComposer());
-  $("#todayTopBtn").addEventListener("click", () => {
+  $("#todayTopBtn")?.addEventListener("click", () => {
     state.selectedDate = dateKey(new Date());
     state.calendarMonth = startOfMonth(new Date());
     switchView("diary");
@@ -1636,7 +1636,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=78", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=79", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
