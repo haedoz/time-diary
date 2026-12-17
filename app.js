@@ -629,43 +629,54 @@ function barChartHtml(items) {
 
 function renderStatsCharts(entries) {
   const countByDate = new Map();
-  const countByMonth = new Map();
-  const countByHour = Array.from({ length: 24 }, () => 0);
-  const countByWeekday = Array.from({ length: 7 }, () => 0);
-  const countByTag = new Map();
   for (const entry of entries) {
     const date = new Date(entry.datetime);
     if (Number.isNaN(date.getTime())) continue;
     const key = dateKey(date);
     countByDate.set(key, (countByDate.get(key) || 0) + 1);
-    const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
-    countByMonth.set(monthKey, (countByMonth.get(monthKey) || 0) + 1);
-    countByHour[date.getHours()] += 1;
-    countByWeekday[date.getDay()] += 1;
-    for (const tag of entry.tags || []) countByTag.set(tag, (countByTag.get(tag) || 0) + 1);
   }
-  const weekdayNames = ["일", "월", "화", "수", "목", "금", "토"];
-  const weekItems = [];
-  for (let i = 6; i >= 0; i -= 1) {
-    const date = new Date();
-    date.setDate(date.getDate() - i);
-    weekItems.push({ label: i === 0 ? "오늘" : weekdayNames[date.getDay()], value: countByDate.get(dateKey(date)) || 0, highlight: i === 0 });
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const end = new Date(today);
+  end.setDate(end.getDate() + (6 - end.getDay()));
+  const start = new Date(end);
+  start.setDate(start.getDate() - (53 * 7 - 1));
+  const cells = [];
+  const monthLabels = [];
+  let total = 0;
+  let activeDays = 0;
+  for (let week = 0; week < 53; week += 1) {
+    const weekStart = new Date(start);
+    weekStart.setDate(start.getDate() + week * 7);
+    const labelDate = new Date(weekStart);
+    labelDate.setDate(labelDate.getDate() + 3);
+    monthLabels.push(labelDate.getDate() <= 7 ? `${labelDate.getMonth() + 1}월` : "");
+    for (let day = 0; day < 7; day += 1) {
+      const date = new Date(start);
+      date.setDate(start.getDate() + week * 7 + day);
+      const key = dateKey(date);
+      const count = date > today ? 0 : (countByDate.get(key) || 0);
+      if (date <= today && count > 0) { total += count; activeDays += 1; }
+      const level = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4;
+      cells.push(`<button type="button" class="grass-cell level-${level}${date > today ? " future" : ""}${key === dateKey(today) ? " today" : ""}" data-date="${key}" data-count="${count}" title="${key} · ${count}개" aria-label="${key} 기록 ${count}개"></button>`);
+    }
   }
-  $("#weekChart").innerHTML = barChartHtml(weekItems);
-  const monthItems = [];
-  for (let i = 5; i >= 0; i -= 1) {
-    const date = new Date();
-    date.setDate(1);
-    date.setMonth(date.getMonth() - i);
-    monthItems.push({ label: `${date.getMonth() + 1}월`, value: countByMonth.get(`${date.getFullYear()}-${date.getMonth()}`) || 0, highlight: i === 0 });
-  }
-  $("#monthChart").innerHTML = barChartHtml(monthItems);
-  $("#hourChart").innerHTML = barChartHtml(countByHour.map((value, hour) => ({ label: hour % 6 === 0 ? `${hour}시` : "", value })));
-  $("#weekdayChart").innerHTML = barChartHtml(weekdayNames.map((label, day) => ({ label, value: countByWeekday[day], highlight: day === new Date().getDay() })));
-  const topTags = [...countByTag.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
-  const tagMax = Math.max(1, ...topTags.map(([, value]) => value));
-  $("#tagChart").innerHTML = topTags.length ? topTags.map(([tag, value]) => `
-    <div class="tag-chart-row"><span>#${escapeHtml(tag)}</span><div class="tag-chart-track"><div class="tag-chart-fill" style="width:${Math.round(value / tagMax * 100)}%"></div></div><small>${value}개</small></div>`).join("") : `<p class="chart-empty">아직 태그가 없어.</p>`;
+  $("#grassGrid").innerHTML = cells.join("");
+  $("#grassMonths").innerHTML = monthLabels.map((label) => `<span>${label}</span>`).join("");
+  $("#grassMeta").textContent = `${total}개 · ${activeDays}일`;
+  $("#grassDetail").textContent = "칸을 누르면 그날 기록 수를 보여줘.";
+  $$("#grassGrid .grass-cell").forEach((cell) => {
+    cell.addEventListener("click", () => {
+      $$("#grassGrid .grass-cell.selected").forEach((el) => el.classList.remove("selected"));
+      cell.classList.add("selected");
+      const date = parseDateKey(cell.dataset.date);
+      $("#grassDetail").textContent = `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일 · 기록 ${cell.dataset.count}개`;
+    });
+  });
+  requestAnimationFrame(() => {
+    const scroller = $("#grassScroll");
+    scroller.scrollLeft = scroller.scrollWidth;
+  });
 }
 
 function applySettings() {
