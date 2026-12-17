@@ -639,7 +639,7 @@ function mediaKind(path) {
 function mediaTag(path) {
   const kind = mediaKind(path);
   const safe = escapeHtml(path);
-  if (kind === "video") return `<video data-photo-path="${safe}" controls playsinline muted preload="metadata"></video>`;
+  if (kind === "video") return `<div class="video-shell"><video data-video-path="${safe}" controls playsinline preload="none"></video><button type="button" class="video-load" data-video-load="${safe}" aria-label="동영상 재생">▶<span>동영상</span></button></div>`;
   if (kind === "audio") return `<audio data-photo-path="${safe}" controls preload="metadata"></audio>`;
   return `<img data-photo-path="${safe}" alt="일기 사진" loading="lazy">`;
 }
@@ -1257,6 +1257,15 @@ function setupLightboxZoom(el) {
 }
 
 function bindEvents() {
+  $("#forceUpdateBtn")?.addEventListener("click", async () => {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key !== "time-diary-media-v1").map((key) => caches.delete(key)));
+      const registrations = await navigator.serviceWorker?.getRegistrations?.() || [];
+      await Promise.all(registrations.map((registration) => registration.unregister()));
+    } catch {}
+    location.reload();
+  });
   document.addEventListener("gesturestart", (event) => { if ($("#lightbox").hidden) event.preventDefault(); });
   $("#lightboxClose").addEventListener("click", () => { $("#lightbox").hidden = true; $("#lightboxStage").innerHTML = ""; });
   $("#lightbox").addEventListener("click", (event) => { if (event.target.id === "lightbox") { event.currentTarget.hidden = true; $("#lightboxStage").innerHTML = ""; } });
@@ -1266,6 +1275,19 @@ function bindEvents() {
     if (audio?.duration) audio.currentTime = audio.duration * Number(event.target.value) / 100;
   });
   document.addEventListener("click", (event) => {
+    const videoLoad = event.target.closest("[data-video-load]");
+    if (videoLoad) {
+      const video = videoLoad.parentElement.querySelector("video");
+      videoLoad.textContent = "불러오는 중…";
+      videoLoad.disabled = true;
+      photoUrl(videoLoad.dataset.videoLoad).then((url) => {
+        if (!url) { videoLoad.textContent = "불러오지 못했어"; return; }
+        video.src = url;
+        videoLoad.remove();
+        video.play().catch(() => {});
+      }).catch(() => { videoLoad.textContent = "불러오지 못했어"; });
+      return;
+    }
     const media = event.target.closest(".photo-grid img, .photo-grid video, .media-grid img, .media-grid video");
     if (media?.src) {
       const stage = $("#lightboxStage");
@@ -1573,7 +1595,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=60", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=63", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

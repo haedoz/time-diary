@@ -1,9 +1,9 @@
-const CACHE_NAME = "time-diary-v60";
+const CACHE_NAME = "time-diary-v63";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=60",
-  "./app.js?v=60",
+  "./styles.css?v=63",
+  "./app.js?v=63",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-180.png",
@@ -17,7 +17,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== "time-diary-media-v1").map((key) => caches.delete(key))))
   );
   self.clients.claim();
 });

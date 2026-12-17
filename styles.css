@@ -632,3 +632,25 @@ body,button,input,textarea,select{font-family:var(--app-font)}
 .confirm-actions button{border:0;border-radius:17px;padding:15px;font:inherit;font-weight:900;cursor:pointer}
 #confirmCancel{background:var(--surface-2);color:var(--text)}
 #confirmOk{background:#e11d48;color:white;box-shadow:0 10px 24px rgba(225,29,72,.25)}
+
+/* smaller icon actions */
+.entry-actions{gap:8px;margin-top:10px}
+.entry-actions button{width:42px;height:42px;border-radius:14px}
+.entry-actions button svg{width:20px;height:20px}
+
+/* calmer mature design + calendar marks + video shell */
+.sheet-head,.entry-card,.settings-card,.stats-card,.preview-card{border-radius:22px}
+.bottom-nav{border-radius:26px}
+#addBtn{width:58px;height:58px}
+.day-btn{font-weight:650}
+.day-btn.today:not(.selected){box-shadow:none;color:var(--accent-strong);font-weight:900}
+.day-btn.today:not(.selected)::after{content:"오늘";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);font-size:8px;font-weight:800;color:var(--muted)}
+.day-btn.selected{background:var(--accent-strong);color:white;box-shadow:none}
+.day-btn .dot{width:4px;height:4px;bottom:3px;background:var(--accent)}
+.day-btn.selected .dot{background:white;bottom:4px}
+.day-btn.today .dot{display:none}
+.video-shell{position:relative;width:100%;height:100%;min-height:180px;background:#101722;border-radius:16px;overflow:hidden}
+.video-shell video{width:100%;height:100%;display:block}
+.video-load{position:absolute;inset:0;border:0;background:linear-gradient(180deg,rgba(10,16,28,.08),rgba(10,16,28,.45));color:white;font:inherit;font-size:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.video-load span{font-size:13px;font-weight:800}
+.video-load:disabled{font-size:15px;font-weight:800}
