@@ -382,3 +382,19 @@ html[data-mode="dark"] .grass-cell.level-3{background:color-mix(in srgb,var(--ac
 .device-delete{border:0;background:var(--surface-2);border-radius:14px;width:44px;height:44px;font-size:1.05rem}
 .device-empty{color:var(--muted);margin:0}
 .device-note{display:block;color:var(--muted);margin-top:11px}
+
+/* unified side spacing */
+.app{width:min(600px,100%);padding:0 14px 104px}
+.topbar{margin:0 -14px;padding-left:14px;padding-right:14px}
+main>.view,#view-diary,#view-settings,#view-stats{padding-left:0;padding-right:0}
+.calendar-card,.sheet-head{margin-left:-14px;margin-right:-14px}
+#view-diary .calendar-card{margin-left:-14px;margin-right:-14px}
+.timeline{padding-left:0;padding-right:0}
+.settings-label{margin-left:2px;margin-right:2px}
+.preview-card,.settings-card,.form-card,.list-card,.grass-card,.chart-card{margin-left:0;margin-right:0}
+.stats-head{margin-left:2px;margin-right:2px}
+.stats-summary{padding-left:0;padding-right:0}
+.section-head{margin-left:2px;margin-right:2px}
+.backdrop{padding-left:12px;padding-right:12px}
+.composer{width:min(588px,100%);padding-left:14px;padding-right:14px}
+.composer textarea,.composer-meta,.tag-input,.composer-toolbar{width:100%;box-sizing:border-box}
