@@ -572,6 +572,15 @@ async function deleteRemoteFile(path) {
 
 async function photoUrl(path) {
   if (state.photoUrls.has(path)) return state.photoUrls.get(path);
+  try {
+    const cache = await caches.open("time-diary-media-v1");
+    const cached = await cache.match(`https://time-diary.local/${encodeURIComponent(path)}`);
+    if (cached) {
+      const url = URL.createObjectURL(await cached.blob());
+      state.photoUrls.set(path, url);
+      return url;
+    }
+  } catch {}
   if (!isConfigured()) return "";
   const branch = encodeURIComponent(config.branch || "main");
   const file = await githubRequest(path, { query: `?ref=${branch}`, allow404: true });
@@ -580,7 +589,12 @@ async function photoUrl(path) {
   const ext = path.split(".").pop().toLowerCase();
   const types = { png:"image/png", gif:"image/gif", webp:"image/webp", jpg:"image/jpeg", jpeg:"image/jpeg", mp4:"video/mp4", mov:"video/quicktime", webm:"video/webm", m4v:"video/x-m4v", mp3:"audio/mpeg", m4a:"audio/mp4", wav:"audio/wav", ogg:"audio/ogg", aac:"audio/aac" };
   const type = types[ext] || "application/octet-stream";
-  const url = URL.createObjectURL(base64ToBlob(content, type));
+  const blob = base64ToBlob(content, type);
+  try {
+    const cache = await caches.open("time-diary-media-v1");
+    await cache.put(`https://time-diary.local/${encodeURIComponent(path)}`, new Response(blob, { headers: { "Content-Type": type } }));
+  } catch {}
+  const url = URL.createObjectURL(blob);
   state.photoUrls.set(path, url);
   return url;
 }
@@ -595,7 +609,7 @@ function mediaKind(path) {
 function mediaTag(path) {
   const kind = mediaKind(path);
   const safe = escapeHtml(path);
-  if (kind === "video") return `<video data-photo-path="${safe}" controls playsinline preload="metadata"></video>`;
+  if (kind === "video") return `<video data-photo-path="${safe}" controls playsinline muted preload="metadata"></video>`;
   if (kind === "audio") return `<audio data-photo-path="${safe}" controls preload="metadata"></audio>`;
   return `<img data-photo-path="${safe}" alt="일기 사진" loading="lazy">`;
 }
@@ -605,7 +619,10 @@ async function hydratePhotos(root = document) {
   await Promise.all(items.map(async (item) => {
     try {
       const url = await photoUrl(item.dataset.photoPath);
-      if (url) item.src = url;
+      if (url) {
+        item.src = url;
+        if (item.tagName === "VIDEO") item.addEventListener("loadedmetadata", () => { try { item.currentTime = Math.min(0.1, item.duration || 0.1); } catch {} }, { once: true });
+      }
       else if (item.tagName === "IMG") item.alt = "미디어를 불러오지 못했어";
     } catch {
       if (item.tagName === "IMG") item.alt = "미디어를 불러오지 못했어";
@@ -721,7 +738,7 @@ function renderMedia() {
   $("#mediaGrid").innerHTML = items.length
     ? items.map(({ entry, path }) => `
       <figure>
-        ${mediaTag(path)}
+        ${mediaKind(path) === "audio" ? `<div class="audio-preview"><span>🎙</span><small>음성 기록</small>${mediaTag(path)}</div>` : mediaTag(path)}
         <figcaption>${entryDateKey(entry).slice(5)} ${formatTime(entry.datetime)}</figcaption>
       </figure>`).join("")
     : `<div class="media-empty"><span class="media-empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-5 3 3 2.5-2.5L20 17"/></svg></span><span>아직 미디어가 없어요</span></div>`;
@@ -906,6 +923,7 @@ function renderAll() {
 
 function switchView(view) {
   state.view = view;
+  try { sessionStorage.setItem("timeDiary.view", view); } catch {}
   $$(".view").forEach((el) => el.classList.toggle("active", el.id === `view-${view}`));
   $$(".bottom-nav button").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
   $("#addBtn").style.display = view === "diary" ? "block" : "none";
@@ -958,15 +976,16 @@ function closeComposer() {
 function renderPhotoPreview() {
   const existing = state.existingPhotos.map((path, index) => `
     <div class="preview-item">
-      ${mediaTag(path)}
+      ${mediaKind(path) === "audio" ? `<div class="audio-preview"><span>🎙</span><small>음성 기록</small>${mediaTag(path)}</div>` : mediaTag(path)}
       <button type="button" data-remove-existing="${index}" aria-label="사진 삭제">×</button>
     </div>`).join("");
   const pending = state.pendingPhotos.map((item, index) => `
     <div class="preview-item">
-      ${item.file.type.startsWith("video/") ? `<video src="${item.url}" controls playsinline></video>` : item.file.type.startsWith("audio/") ? `<audio src="${item.url}" controls></audio>` : `<img src="${item.url}" alt="첨부할 사진">`}
+      ${item.file.type.startsWith("video/") ? `<video src="${item.url}" controls playsinline muted preload="metadata"></video>` : item.file.type.startsWith("audio/") ? `<div class="audio-preview"><span>🎙</span><small>음성 기록</small><audio src="${item.url}" controls preload="metadata"></audio></div>` : `<img src="${item.url}" alt="첨부할 사진">`}
       <button type="button" data-remove-pending="${index}" aria-label="사진 삭제">×</button>
     </div>`).join("");
   $("#photoPreview").innerHTML = existing + pending;
+  $$("#photoPreview video").forEach((video) => video.addEventListener("loadedmetadata", () => { try { video.currentTime = Math.min(0.1, video.duration || 0.1); } catch {} }, { once: true }));
   hydratePhotos($("#photoPreview"));
 }
 
@@ -1111,7 +1130,7 @@ function adjustComposerForKeyboard() {
 function stopVoice() {
   if (state.recognition && state.listening) state.recognition.stop();
   state.listening = false;
-  $("#voiceBtn").classList.remove("listening");
+  $("#recordBtn")?.classList.remove("listening");
 }
 
 function toggleVoice() {
@@ -1131,7 +1150,7 @@ function toggleVoice() {
   state.recognition = recognition;
   recognition.onstart = () => {
     state.listening = true;
-    $("#voiceBtn").classList.add("listening");
+    $("#recordBtn")?.classList.add("listening");
     $("#composerMessage").textContent = "듣는 중…";
   };
   recognition.onresult = (event) => {
@@ -1144,7 +1163,7 @@ function toggleVoice() {
   recognition.onerror = () => toast("음성을 듣지 못했어.");
   recognition.onend = () => {
     state.listening = false;
-    $("#voiceBtn").classList.remove("listening");
+    $("#recordBtn")?.classList.remove("listening");
     $("#composerMessage").textContent = "";
     adjustComposerForKeyboard();
   };
@@ -1279,8 +1298,7 @@ function bindEvents() {
     $("#entryDateTime").value = toLocalInputValue(new Date());
   });
   $("#tagFocusBtn").addEventListener("click", () => $("#tagInput").focus());
-  $("#voiceBtn").addEventListener("click", toggleVoice);
-  let recorder = null;
+    let recorder = null;
   let recordChunks = [];
   $("#recordBtn").addEventListener("click", async () => {
     if (recorder && recorder.state === "recording") { recorder.stop(); return; }
@@ -1457,19 +1475,16 @@ function bindEvents() {
 }
 
 async function init() {
+  const savedView = (() => { try { return sessionStorage.getItem("timeDiary.view"); } catch { return null; } })();
   fillSettingsForm();
   applySettings();
   bindEvents();
   renderAll();
+  if (savedView && ["diary","tags","media","search","stats","settings"].includes(savedView)) switchView(savedView);
 
   if ("serviceWorker" in navigator) {
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
-    });
-    navigator.serviceWorker.register("./sw.js?v=51", { updateViaCache: "none" })
+    // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
+    navigator.serviceWorker.register("./sw.js?v=54", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

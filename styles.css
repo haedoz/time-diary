@@ -538,3 +538,13 @@ main{padding-bottom:190px}
 .timeline,.card-timeline{padding-bottom:90px}
 
 .token-input{-webkit-text-security:disc}
+
+/* smaller composer + media previews */
+.composer{height:auto!important;max-height:min(82dvh,760px)}
+.composer textarea{flex:0 1 auto;height:clamp(170px,34dvh,300px);min-height:150px}
+.preview-item video{width:100%;height:100%;object-fit:cover;display:block;background:#111}
+.audio-preview{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--accent-pale);color:var(--accent-strong);padding:6px}
+.audio-preview span{font-size:28px;line-height:1}
+.audio-preview small{font-size:11px;font-weight:800}
+.audio-preview audio{width:100%;height:28px}
+.photo-grid video{width:100%;max-height:380px;display:block;background:#111}
