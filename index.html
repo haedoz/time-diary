@@ -22,7 +22,7 @@
       document.documentElement.dataset.mode = settings.mode === "system" || !settings.mode ? (dark ? "dark" : "light") : settings.mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=44">
+  <link rel="stylesheet" href="./styles.css?v=46">
 </head>
 <body>
   <div id="app" class="app">
@@ -130,6 +130,7 @@
           </div>
         </div>
 
+        <div class="settings-col">
         <p class="settings-label">사용자화</p>
         <div class="card settings-card">
           <div class="setting-row">
@@ -164,6 +165,8 @@
           <div id="themeGrid" class="theme-grid"></div>
         </div>
 
+        </div>
+        <div class="settings-col">
         <p class="settings-label">동기화</p>
         <form id="syncForm" class="card form-card">
           <div class="sync-head"><h3>GitHub 동기화</h3><span id="syncBadge" class="sync-badge">로컬 모드</span></div>
@@ -196,6 +199,7 @@
           <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>미디어 제외</small></button>
           <label class="list-row file-label"><span>백업에서 복원</span><small>JSON 파일</small><input id="importJsonInput" type="file" accept="application/json" hidden></label>
           <button id="deleteAllBtn" class="list-row danger-row" type="button"><span>모든 기록 지우기</span></button>
+        </div>
         </div>
       </section>
     </main>

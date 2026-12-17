@@ -484,3 +484,13 @@ html[data-mode="dark"] .topbar-title{color:#bcd7f2}
 
 .device-main strong{display:inline}
 .device-me{display:inline-block;width:auto}
+
+@media(min-width:900px){
+  #view-settings.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;align-items:start}
+  #view-settings .preview-card{grid-column:1/-1}
+  #view-settings .settings-col{min-width:0}
+  #view-settings .settings-col .settings-card{margin-top:18px}
+}
+
+.device-main{display:block}
+.device-main small{display:block;margin-top:2px}
