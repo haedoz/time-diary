@@ -838,7 +838,7 @@ function applySettings() {
     button.classList.toggle("active", settings[button.dataset.setting] === button.dataset.value);
   });
   renderThemeGrid();
-  document.querySelector('meta[name="theme-color"]').content = mode === "dark" ? "#25272c" : "#f6c3c8";
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#f1f4f8";
 }
 
 function renderAll() {
@@ -1354,7 +1354,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=29", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=30", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
