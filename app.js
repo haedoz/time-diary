@@ -1348,7 +1348,7 @@ function bindEvents() {
     window.visualViewport.addEventListener("scroll", adjustComposerForKeyboard);
   }
 
-  $("#syncForm").addEventListener("submit", async (event) => {
+  $("#connectBtn").addEventListener("click", async (event) => {
     event.preventDefault();
     config = {
       name: $("#repoNameInput").value.trim(),
@@ -1469,7 +1469,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=50", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=51", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

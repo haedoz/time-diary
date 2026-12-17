@@ -536,3 +536,5 @@ html[data-mode="dark"] .topbar-title{color:#bcd7f2}
 /* keep last entry actions clear of FAB/nav */
 main{padding-bottom:190px}
 .timeline,.card-timeline{padding-bottom:90px}
+
+.token-input{-webkit-text-security:disc}

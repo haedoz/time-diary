@@ -22,7 +22,7 @@
       document.documentElement.dataset.mode = settings.mode === "system" || !settings.mode ? (dark ? "dark" : "light") : settings.mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=50">
+  <link rel="stylesheet" href="./styles.css?v=51">
 </head>
 <body>
   <div id="app" class="app">
@@ -168,7 +168,7 @@
         </div>
         <div class="settings-col">
         <p class="settings-label">동기화</p>
-        <form id="syncForm" class="card form-card">
+        <div id="syncForm" class="card form-card">
           <div class="sync-head"><h3>GitHub 동기화</h3><span id="syncBadge" class="sync-badge">로컬 모드</span></div>
           <label>
             <span>이름</span>
@@ -177,11 +177,11 @@
           </label>
           <label>
             <span>토큰</span>
-            <input id="tokenInput" type="password" placeholder="GitHub 토큰을 입력해줘" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <input id="tokenInput" class="token-input" type="text" placeholder="GitHub 토큰을 입력해줘" autocomplete="off" autocapitalize="none" spellcheck="false">
             <small>토큰은 코드나 레포에 저장되지 않고, 이 기기의 브라우저에만 저장돼.</small>
           </label>
           <div class="button-row">
-            <button class="primary-btn" type="submit">저장하고 연결</button>
+            <button id="connectBtn" class="primary-btn" type="button">저장하고 연결</button>
             <button id="syncNowBtn" class="pill-btn" type="button">지금 동기화</button>
             <button id="disconnectBtn" class="danger-btn" type="button">토큰 지우기</button>
           </div>
@@ -191,7 +191,7 @@
             <div id="deviceList" class="device-list"><p class="device-empty">연결하면 이 기기가 여기에 보여.</p></div>
             <small class="device-note">기기 목록만 관리해. 목록에서 지워도 일기 기록은 지워지지 않아.</small>
           </div>
-        </form>
+        </div>
 
         <p class="settings-label">데이터</p>
         <div class="card list-card">
