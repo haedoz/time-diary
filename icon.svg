@@ -1,30 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#fff4ec"/>
-  <path d="M64 0v512M128 0v512M192 0v512M256 0v512M320 0v512M384 0v512M448 0v512M0 64h512M0 128h512M0 192h512M0 256h512M0 320h512M0 384h512M0 448h512" stroke="#f6c3c8" stroke-opacity=".45" stroke-width="3"/>
-  <circle cx="88" cy="92" r="46" fill="#dff0cf"/>
-  <circle cx="438" cy="86" r="58" fill="#dff0cf"/>
-  <path d="M0 430c82-38 164-46 256-22 92 24 172 10 256-34v138H0z" fill="#b9dd9f"/>
-  <style>
-    .letter{font-family:'Arial Rounded MT Bold','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:104px;font-weight:900;letter-spacing:-8px;stroke:#ffffff;stroke-width:14;paint-order:stroke;stroke-linejoin:round}
-    .shadow{font-family:'Arial Rounded MT Bold','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:104px;font-weight:900;letter-spacing:-8px;fill:#5b3a32;opacity:.14}
-  </style>
-  <text class="shadow" x="260" y="252" text-anchor="middle">HAEDO</text>
-  <text class="letter" x="256" y="246" text-anchor="middle"><tspan fill="#f58ca7">H</tspan><tspan fill="#f2b84b">A</tspan><tspan fill="#8fbf7f">E</tspan><tspan fill="#7fa8c9">D</tspan><tspan fill="#f58ca7">O</tspan></text>
-  <circle cx="402" cy="204" r="6" fill="#5b3a32"/>
-  <circle cx="430" cy="204" r="6" fill="#5b3a32"/>
-  <ellipse cx="390" cy="222" rx="10" ry="6" fill="#f7b7c4"/>
-  <ellipse cx="442" cy="222" rx="10" ry="6" fill="#f7b7c4"/>
-  <path d="M410 222c4 4 8 4 12 0" fill="none" stroke="#5b3a32" stroke-width="5" stroke-linecap="round"/>
-  <g>
-    <rect x="166" y="292" width="180" height="104" rx="28" fill="#ffffff" stroke="#5b3a32" stroke-width="10"/>
-    <path d="M166 330h180" stroke="#f2a7ae" stroke-width="12"/>
-    <circle cx="256" cy="362" r="24" fill="#fbe9ea"/>
-    <path d="M256 346v18l13 9" fill="none" stroke="#d94f5c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-  <g>
-    <circle cx="92" cy="392" r="16" fill="#f7b7c4"/><circle cx="118" cy="406" r="16" fill="#f7b7c4"/><circle cx="92" cy="420" r="16" fill="#f7b7c4"/><circle cx="66" cy="406" r="16" fill="#f7b7c4"/><circle cx="92" cy="406" r="11" fill="#fff3b0"/>
-    <circle cx="420" cy="392" r="14" fill="#ffffff"/><circle cx="443" cy="405" r="14" fill="#ffffff"/><circle cx="420" cy="418" r="14" fill="#ffffff"/><circle cx="397" cy="405" r="14" fill="#ffffff"/><circle cx="420" cy="405" r="10" fill="#ffe58a"/>
-  </g>
-  <path d="M74 142l5 14 14 5-14 5-5 14-5-14-14-5 14-5z" fill="#f6c3c8"/>
-  <path d="M438 142c-9-7.6-14.4-12.6-14.4-18.4 0-5 3.6-8.6 8.2-8.6 2.6 0 5 1.5 6.2 3.8 1.2-2.3 3.6-3.8 6.2-3.8 4.6 0 8.2 3.6 8.2 8.6 0 5.8-5.4 10.8-14.4 18.4z" fill="#e45d68"/>
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f6fb2"/>
+      <stop offset=".55" stop-color="#174a7c"/>
+      <stop offset="1" stop-color="#0d2f52"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eaf4fb"/>
+      <stop offset="1" stop-color="#bcd9ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <circle cx="386" cy="112" r="38" fill="#ffffff" opacity=".92"/>
+  <path d="M0 330c64-26 128-26 192 0s128 26 192 0 96-20 128-8v190H0z" fill="url(#sea)"/>
+  <path d="M0 366c64-24 128-24 192 0s128 24 192 0 96-18 128-6" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/>
+  <path d="M0 416c64-24 128-24 192 0s128 24 192 0 96-18 128-6" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="10" stroke-linecap="round"/>
+  <!-- sailboat -->
+  <path d="M256 108v196" stroke="#123a6d" stroke-width="12" stroke-linecap="round"/>
+  <path d="M268 122c54 44 82 96 88 160H268z" fill="#ffffff"/>
+  <path d="M244 150c-42 36-66 78-74 132h74z" fill="#eef6fb"/>
+  <path d="M150 304h220l-34 54c-8 13-22 20-38 20h-86c-16 0-30-7-38-20z" fill="#ffffff"/>
+  <path d="M150 304h220l-12 20H162z" fill="#d9eaf5"/>
+  <path d="M112 402c28-10 56-10 84 0M316 402c28-10 56-10 84 0" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>
 </svg>
