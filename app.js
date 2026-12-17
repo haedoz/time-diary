@@ -406,7 +406,7 @@ async function syncNow(options = {}) {
     return false;
   }
   const ok = dirty ? await pushRemote(options) : await pullRemote(options);
-  if (ok) refreshDevices({ force: true });
+  if (ok) refreshDevices();
   return ok;
 }
 
@@ -462,7 +462,7 @@ async function saveDevices(devices, sha) {
 
 function relativeTime(iso) {
   const diff = Date.now() - new Date(iso).getTime();
-  if (!Number.isFinite(diff) || diff < 150000) return "접속 중";
+  if (!Number.isFinite(diff) || diff < 180000) return "접속 중";
   const minutes = Math.floor(diff / 60000);
   if (minutes < 60) return `${minutes}분 전`;
   const hours = Math.floor(minutes / 60);
@@ -481,7 +481,7 @@ function renderDevices() {
   }
   const myId = currentDeviceId();
   list.innerHTML = devices.map((device) => {
-    const online = Date.now() - new Date(device.lastSeen).getTime() < 150000;
+    const online = Date.now() - new Date(device.lastSeen).getTime() < 180000;
     return `<div class="device-row">
       <span class="device-dot${online ? " online" : ""}"></span>
       <div class="device-main"><strong>${escapeHtml(device.name || "기기")}</strong>${device.id === myId ? `<span class="device-me">이 기기</span>` : ""}<small>${escapeHtml(device.kind || "웹 브라우저")} · ${relativeTime(device.lastSeen)}</small></div>
@@ -492,7 +492,7 @@ function renderDevices() {
 
 async function refreshDevices({ force = false } = {}) {
   if (!isConfigured()) { state.devices = []; renderDevices(); return; }
-  if (!force && Date.now() - state.lastPresenceAt < 60000) return;
+  if (!force && Date.now() - state.lastPresenceAt < 45000) return;
   state.lastPresenceAt = Date.now();
   try {
     const remote = await fetchDevices();
@@ -1472,7 +1472,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=43", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=44", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

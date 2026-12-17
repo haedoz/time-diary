@@ -481,3 +481,6 @@ html[data-mode="dark"] .topbar-title{color:#bcd7f2}
   #view-settings>*:nth-child(8){grid-column:2;grid-row:5}
   #view-settings .settings-label{margin:24px 4px 10px}
 }
+
+.device-main strong{display:inline}
+.device-me{display:inline-block;width:auto}
