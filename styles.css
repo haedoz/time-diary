@@ -658,3 +658,25 @@ body,button,input,textarea,select{font-family:var(--app-font)}
 html[data-fontfamily="custom"]{--app-font:"TimeDiaryCustom","Apple SD Gothic Neo",sans-serif}
 .font-upload{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:9px 15px;font-weight:800;cursor:pointer}
 .font-segmented{flex-wrap:wrap}
+
+/* LOG BIBLE-like calm design */
+.topbar{border-bottom:1px solid var(--line);box-shadow:none}
+.icon-btn,.soft-icon-btn{width:42px;height:42px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
+.soft-icon-btn{width:38px;height:38px;border-radius:12px}
+.sheet-head,.entry-card,.settings-card,.stats-card,.preview-card{border:1px solid var(--line);box-shadow:0 8px 24px rgba(45,55,70,.05);border-radius:20px}
+.entry-card{padding:18px}
+.entry-actions button{width:38px;height:38px;border-radius:12px;background:var(--surface);box-shadow:none}
+.entry-actions button svg{width:18px;height:18px}
+.bottom-nav{padding:7px;border:1px solid var(--line);box-shadow:0 14px 36px rgba(45,55,70,.10)}
+.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:18px;padding:7px 0 6px;font-size:11px;font-weight:750}
+.bottom-nav button svg{width:22px;height:22px}
+#addBtn{width:54px;height:54px;box-shadow:0 12px 28px color-mix(in srgb,var(--accent) 28%,transparent)}
+.time-chip{background:var(--surface-2);color:var(--muted)}
+
+/* separate title/body sizes */
+html[data-titlefont="small"]{--title-scale:.82}
+html[data-titlefont="normal"]{--title-scale:1}
+html[data-titlefont="large"]{--title-scale:1.18}
+.date-title,.section-title,.settings-title,.stats-title,.preview-title,.sheet-title{font-size:calc(24px * var(--title-scale,1)) !important}
+.top-title{font-size:calc(25px * var(--title-scale,1)) !important}
+h1,h2,h3{font-size:calc(1.15em * var(--title-scale,1))}

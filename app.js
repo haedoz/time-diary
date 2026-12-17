@@ -689,8 +689,8 @@ function entryCard(entry, { showDate = false } = {}) {
         ${tags}
         ${showDate ? `<div class="entry-date">${dateText}</div>` : ""}
         <div class="entry-actions">
-          <button type="button" data-action="delete" aria-label="삭제" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
           <button type="button" data-action="edit" aria-label="수정" title="수정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4L8 20H4v-4L14.5 5.5Z"/><path d="m12.5 7.5 4 4"/></svg></button>
+          <button type="button" data-action="delete" aria-label="삭제" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
         </div>
       </div>
     </article>`;
@@ -948,6 +948,7 @@ function applySettings() {
   document.documentElement.dataset.theme = settings.theme || "new-york";
   document.documentElement.dataset.font = settings.font || "small";
   document.documentElement.dataset.fontfamily = settings.fontFamily || "sans";
+  document.documentElement.dataset.titlefont = settings.titleFont || "normal";
   document.documentElement.dataset.pattern = settings.pattern || "grid";
   $$("[data-setting]").forEach((button) => {
     button.classList.toggle("active", settings[button.dataset.setting] === button.dataset.value);
@@ -1620,7 +1621,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=64", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=66", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
