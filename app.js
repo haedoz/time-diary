@@ -614,6 +614,58 @@ function renderAnalysis() {
   ];
   $("#analysisCard").innerHTML = rows.map(([label, value]) => `<div class="list-row"><span>${label}</span><small>${value}</small></div>`).join("");
   $("#statsSummary").innerHTML = rows.slice(0, 4).map(([label, value]) => `<div class="stat-tile"><small>${label}</small><strong>${value}</strong></div>`).join("");
+  renderStatsCharts(entries);
+}
+
+function barChartHtml(items) {
+  const max = Math.max(1, ...items.map((item) => item.value));
+  return items.map((item) => `
+    <div class="bar-col" title="${item.label} ${item.value}개">
+      <span class="bar-value">${item.value || ""}</span>
+      <div class="bar-track"><div class="bar-fill${item.highlight ? " highlight" : ""}" style="height:${item.value ? Math.max(8, Math.round(item.value / max * 100)) : 0}%"></div></div>
+      <span class="bar-label">${item.label}</span>
+    </div>`).join("");
+}
+
+function renderStatsCharts(entries) {
+  const countByDate = new Map();
+  const countByMonth = new Map();
+  const countByHour = Array.from({ length: 24 }, () => 0);
+  const countByWeekday = Array.from({ length: 7 }, () => 0);
+  const countByTag = new Map();
+  for (const entry of entries) {
+    const date = new Date(entry.datetime);
+    if (Number.isNaN(date.getTime())) continue;
+    const key = dateKey(date);
+    countByDate.set(key, (countByDate.get(key) || 0) + 1);
+    const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+    countByMonth.set(monthKey, (countByMonth.get(monthKey) || 0) + 1);
+    countByHour[date.getHours()] += 1;
+    countByWeekday[date.getDay()] += 1;
+    for (const tag of entry.tags || []) countByTag.set(tag, (countByTag.get(tag) || 0) + 1);
+  }
+  const weekdayNames = ["일", "월", "화", "수", "목", "금", "토"];
+  const weekItems = [];
+  for (let i = 6; i >= 0; i -= 1) {
+    const date = new Date();
+    date.setDate(date.getDate() - i);
+    weekItems.push({ label: i === 0 ? "오늘" : weekdayNames[date.getDay()], value: countByDate.get(dateKey(date)) || 0, highlight: i === 0 });
+  }
+  $("#weekChart").innerHTML = barChartHtml(weekItems);
+  const monthItems = [];
+  for (let i = 5; i >= 0; i -= 1) {
+    const date = new Date();
+    date.setDate(1);
+    date.setMonth(date.getMonth() - i);
+    monthItems.push({ label: `${date.getMonth() + 1}월`, value: countByMonth.get(`${date.getFullYear()}-${date.getMonth()}`) || 0, highlight: i === 0 });
+  }
+  $("#monthChart").innerHTML = barChartHtml(monthItems);
+  $("#hourChart").innerHTML = barChartHtml(countByHour.map((value, hour) => ({ label: hour % 6 === 0 ? `${hour}시` : "", value })));
+  $("#weekdayChart").innerHTML = barChartHtml(weekdayNames.map((label, day) => ({ label, value: countByWeekday[day], highlight: day === new Date().getDay() })));
+  const topTags = [...countByTag.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const tagMax = Math.max(1, ...topTags.map(([, value]) => value));
+  $("#tagChart").innerHTML = topTags.length ? topTags.map(([tag, value]) => `
+    <div class="tag-chart-row"><span>#${escapeHtml(tag)}</span><div class="tag-chart-track"><div class="tag-chart-fill" style="width:${Math.round(value / tagMax * 100)}%"></div></div><small>${value}개</small></div>`).join("") : `<p class="chart-empty">아직 태그가 없어.</p>`;
 }
 
 function applySettings() {
