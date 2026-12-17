@@ -358,3 +358,6 @@ html[data-mode="dark"] .grass-cell.level-0{background:color-mix(in srgb,var(--ac
 html[data-mode="dark"] .grass-cell.level-1{background:color-mix(in srgb,var(--accent) 38%,#30343b)}
 html[data-mode="dark"] .grass-cell.level-2{background:color-mix(in srgb,var(--accent) 62%,#30343b)}
 html[data-mode="dark"] .grass-cell.level-3{background:color-mix(in srgb,var(--accent) 84%,#30343b)}
+
+.topbar-logo{width:min(250px,58vw);height:auto;border-radius:18px;object-fit:cover}
+.topbar{padding-top:8px;padding-bottom:8px}

@@ -710,6 +710,12 @@ function switchView(view) {
   $$(".bottom-nav button").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
   $("#addBtn").style.display = view === "diary" ? "block" : "none";
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (view === "stats") {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const scroller = $("#grassScroll");
+      if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+    }));
+  }
 }
 
 function toLocalInputValue(date) {
