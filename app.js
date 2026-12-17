@@ -1290,14 +1290,14 @@ function bindEvents() {
     const videoLoad = event.target.closest("[data-video-load]");
     if (videoLoad) {
       const video = videoLoad.parentElement.querySelector("video");
-      videoLoad.textContent = "불러오는 중…";
+      videoLoad.innerHTML = "<span class=\"video-spinner\"></span>";
       videoLoad.disabled = true;
       photoUrl(videoLoad.dataset.videoLoad).then((url) => {
-        if (!url) { videoLoad.textContent = "불러오지 못했어"; return; }
+        if (!url) { videoLoad.innerHTML = "▶"; videoLoad.disabled = false; return; }
         video.src = url;
         videoLoad.remove();
         video.play().catch(() => {});
-      }).catch(() => { videoLoad.textContent = "불러오지 못했어"; });
+      }).catch(() => { videoLoad.innerHTML = "▶"; videoLoad.disabled = false; });
       return;
     }
     const media = event.target.closest(".photo-grid img, .photo-grid video, .media-grid img, .media-grid video");
@@ -1619,7 +1619,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=75", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=77", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

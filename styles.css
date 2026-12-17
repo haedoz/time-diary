@@ -761,3 +761,21 @@ html[data-pattern="dots"] body::before{background-image:radial-gradient(color-mi
   backdrop-filter:blur(28px) saturate(1.8) !important;
   -webkit-backdrop-filter:blur(28px) saturate(1.8) !important;
 }
+
+/* consistent corners + slim audio */
+.photo-grid,.media-grid{gap:8px}
+.photo-grid img,.photo-grid video,.media-grid img,.media-grid video,.video-shell{
+  border-radius:16px !important;overflow:hidden;
+}
+.photo-grid>*{border-radius:16px !important;overflow:hidden}
+.audio-card{
+  height:56px !important;min-height:56px !important;max-height:56px !important;
+  border-radius:999px !important;padding:6px 14px 6px 6px !important;overflow:hidden;
+}
+.audio-play{width:40px !important;height:40px !important;flex:0 0 40px}
+.audio-main{min-width:0}
+.audio-wave{height:14px !important}
+.entry-card,.sheet-head,.settings-card,.stats-card,.preview-card{border-radius:20px !important}
+
+.video-spinner{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:video-spin .8s linear infinite}
+@keyframes video-spin{to{transform:rotate(360deg)}}
