@@ -518,3 +518,21 @@ html[data-mode="dark"] .topbar-title{color:#bcd7f2}
   .send-btn{width:46px;height:46px;flex:0 0 auto}
   .stamp{width:68px;height:68px}
 }
+
+/* settings columns + tag masonry */
+.sheet-head{padding:10px 14px;margin-bottom:16px}
+.sheet-head .tag-filter{padding:7px 16px}
+@media(min-width:900px){
+  #view-settings>*:nth-child(2){grid-column:1;grid-row:2}
+  #view-settings>*:nth-child(3){grid-column:2;grid-row:2}
+  .card-timeline{display:block;columns:2;column-gap:16px}
+  .card-timeline .entry-row{display:block;break-inside:avoid;margin:0 0 16px}
+  .card-timeline .empty{column-span:all}
+}
+
+.sheet-head .tag-pill{padding:7px 16px}
+.sheet-head .soft-icon-btn{width:36px;height:36px}
+
+/* keep last entry actions clear of FAB/nav */
+main{padding-bottom:190px}
+.timeline,.card-timeline{padding-bottom:90px}

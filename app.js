@@ -638,11 +638,9 @@ function entryCard(entry, { showDate = false } = {}) {
         
         ${entry.text ? `<div class="entry-text">${escapeHtml(entry.text)}</div>` : ""}
         ${photos}
-        ${stickers}
         ${tags}
         ${showDate ? `<div class="entry-date">${dateText}</div>` : ""}
         <div class="entry-actions">
-          <button type="button" data-action="sticker">☺ 스티커</button>
           <button type="button" data-action="edit">수정</button>
           <button type="button" data-action="delete">삭제</button>
         </div>
@@ -1269,12 +1267,6 @@ function bindEvents() {
     const row = actionButton.closest("[data-entry-id]");
     const entry = data.entries.find((item) => item.id === row?.dataset.entryId);
     if (!entry) return;
-    if (actionButton.dataset.action === "sticker") {
-      state.stickerEntryId = entry.id;
-      state.stickers = [...(entry.stickers || [])];
-      renderStickers();
-      $("#stickerBackdrop").hidden = false;
-    }
     if (actionButton.dataset.action === "edit") openComposer(entry);
     if (actionButton.dataset.action === "delete") deleteEntry(entry.id);
   });
@@ -1288,24 +1280,6 @@ function bindEvents() {
   });
   $("#tagFocusBtn").addEventListener("click", () => $("#tagInput").focus());
   $("#voiceBtn").addEventListener("click", toggleVoice);
-  $("#stickerPicker").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-add-sticker]");
-    if (!button) return;
-    if (state.stickers.length >= 12) { toast("스티커는 기록 하나에 최대 12개까지야."); return; }
-    state.stickers.push(button.dataset.addSticker);
-    saveStickers();
-  });
-  $("#stickerCloseBtn").addEventListener("click", () => { $("#stickerBackdrop").hidden = true; });
-  $("#stickerBackdrop").addEventListener("click", (event) => {
-    if (event.target === event.currentTarget) $("#stickerBackdrop").hidden = true;
-  });
-  $("#stickerSelected").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-remove-sticker]");
-    if (!button) return;
-    if (!confirm("이 스티커를 뗄까?")) return;
-    state.stickers.splice(Number(button.dataset.removeSticker), 1);
-    saveStickers();
-  });
   let recorder = null;
   let recordChunks = [];
   $("#recordBtn").addEventListener("click", async () => {
@@ -1495,7 +1469,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=47", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=50", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
