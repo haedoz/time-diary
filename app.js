@@ -613,6 +613,7 @@ function renderAnalysis() {
     ["사진", `${photoCount}장 · 0 B`]
   ];
   $("#analysisCard").innerHTML = rows.map(([label, value]) => `<div class="list-row"><span>${label}</span><small>${value}</small></div>`).join("");
+  $("#statsSummary").innerHTML = rows.slice(0, 4).map(([label, value]) => `<div class="stat-tile"><small>${label}</small><strong>${value}</strong></div>`).join("");
 }
 
 function applySettings() {
@@ -907,8 +908,16 @@ function bindEvents() {
 
   $("#addBtn").addEventListener("click", () => openComposer());
   $("#tagWriteBtn").addEventListener("click", () => openComposer());
-  $("#menuBtn").addEventListener("click", () => syncNow());
-  $("#moreBtn").addEventListener("click", () => switchView("settings"));
+  $("#todayTopBtn").addEventListener("click", () => {
+    state.selectedDate = dateKey(new Date());
+    state.calendarMonth = startOfMonth(new Date());
+    switchView("diary");
+    renderDiary();
+  });
+  $("#searchBtn").addEventListener("click", () => {
+    switchView("search");
+    setTimeout(() => $("#searchInput").focus({ preventScroll: true }), 80);
+  });
   $("#syncNowBtn").addEventListener("click", () => syncNow());
   $("#todayBtn").addEventListener("click", () => {
     state.selectedDate = dateKey(new Date());
