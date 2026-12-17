@@ -680,3 +680,11 @@ html[data-titlefont="large"]{--title-scale:1.18}
 .date-title,.section-title,.settings-title,.stats-title,.preview-title,.sheet-title{font-size:calc(24px * var(--title-scale,1)) !important}
 .top-title{font-size:calc(25px * var(--title-scale,1)) !important}
 h1,h2,h3{font-size:calc(1.15em * var(--title-scale,1))}
+
+/* slim one-line audio pill */
+.audio-card{border-radius:999px;padding:7px 12px 7px 7px;gap:10px}
+.audio-play{width:36px;height:36px;font-size:14px}
+.audio-main{gap:2px}
+.audio-top{font-size:12px}
+.audio-wave{height:16px}
+.audio-seek{height:14px}
