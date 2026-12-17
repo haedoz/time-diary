@@ -439,3 +439,26 @@ html[data-mode="dark"] .topbar-title{color:#bcd7f2}
 .preview-item audio{width:100%}
 
 .fab{bottom:calc(88px + env(safe-area-inset-bottom))}
+
+.entry-stickers,.sticker-selected,.sticker-picker{display:flex;flex-wrap:wrap;gap:7px}
+.entry-stickers{margin-top:10px}
+.sticker{border:2px solid color-mix(in srgb,var(--accent) 45%,white);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;font-weight:750;box-shadow:0 3px 10px var(--shadow);transform:rotate(-1deg)}
+.sticker:nth-child(even){transform:rotate(1.2deg)}
+.sticker-picker{margin-top:10px;padding:12px;border-radius:18px;background:var(--surface-2)}
+.sticker-selected{margin-top:8px}
+.sticker-selected:empty{display:none}
+
+/* wide alignment fix */
+@media(min-width:900px){
+  .app{width:min(1040px,100%);padding-left:24px;padding-right:24px}
+  .topbar{margin:0;padding:14px 18px;border-radius:0 0 28px 28px}
+  .sheet-head,#view-diary .calendar-card{margin:18px 0 0;border-radius:28px}
+  #view-diary.active{grid-template-columns:360px minmax(0,1fr);gap:20px}
+  #view-diary .timeline{padding-top:18px}
+  .timeline .empty,.card-timeline .empty{grid-column:1/-1;text-align:center}
+  .fab{right:max(24px,calc(50% - 496px))}
+}
+@media(min-width:700px) and (max-width:899px){
+  .topbar{margin:0;border-radius:0 0 28px 28px}
+  .sheet-head,#view-diary .calendar-card{margin-left:0;margin-right:0;border-radius:28px}
+}

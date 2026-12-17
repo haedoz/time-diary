@@ -22,7 +22,7 @@
       document.documentElement.dataset.mode = settings.mode === "system" || !settings.mode ? (dark ? "dark" : "light") : settings.mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=39">
+  <link rel="stylesheet" href="./styles.css?v=41">
 </head>
 <body>
   <div id="app" class="app">
@@ -216,6 +216,8 @@
       <div class="composer-handle"></div>
       <textarea id="entryText" rows="9" placeholder="지금 무슨 일이 있었나요?"></textarea>
       <div id="photoPreview" class="photo-preview"></div>
+      <div id="stickerSelected" class="sticker-selected"></div>
+      <div id="stickerPicker" class="sticker-picker" hidden></div>
       <div class="composer-meta">
         <input id="entryDateTime" type="datetime-local">
         <button id="nowBtn" class="pill-btn" type="button">지금</button>
@@ -232,6 +234,7 @@
         <button id="recordBtn" class="tool-btn" type="button" title="음성 녹음">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></svg>
         </button>
+        <button id="stickerBtn" class="tool-btn" type="button" title="스티커 붙이기">☺</button>
         <button id="tagFocusBtn" class="tool-btn" type="button" title="태그 입력">#</button>
         <span id="composerMessage" class="composer-message"></span>
         <button id="cancelEntryBtn" class="pill-btn" type="button">취소</button>

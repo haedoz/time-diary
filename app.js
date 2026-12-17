@@ -24,6 +24,7 @@ const THEMES = [
   ["slate-blue", "Slate Blue", "#728aa5"], ["new-york", "New York", "#e45d68"]
 ];
 
+const STICKERS = ["참잘했어요 🐱","최고예요 ⭐","뿌듯해요 💗","수고했어요 🍀","잘하고있어요 🐢","행복해요 🌸","감사해요 🙏","힘내요 💪","쉬어가요 ☕","설레요 ✨","웃겨요 😆","사랑해요 🫶"];
 const state = {
   view: "diary",
   grassYear: new Date().getFullYear(),
@@ -33,6 +34,7 @@ const state = {
   editingId: null,
   pendingPhotos: [],
   existingPhotos: [],
+  stickers: [],
   selectedTag: "",
   syncing: false,
   lastSyncAt: null,
@@ -91,6 +93,7 @@ function normalizeEntry(entry) {
     datetime: entry.datetime || createdAt,
     tags: Array.isArray(entry.tags) ? entry.tags.map(String) : [],
     photos: Array.isArray(entry.photos) ? entry.photos.map(String) : [],
+    stickers: Array.isArray(entry.stickers) ? entry.stickers.map(String).slice(0, 12) : [],
     createdAt,
     updatedAt: entry.updatedAt || createdAt
   };
@@ -622,6 +625,7 @@ function entryCard(entry, { showDate = false } = {}) {
     <div class="photo-grid ${entry.photos.length === 1 ? "one" : ""}">
       ${entry.photos.map((path) => mediaTag(path)).join("")}
     </div>` : "";
+  const stickers = entry.stickers?.length ? `<div class="entry-stickers">${entry.stickers.map((sticker) => `<span class="sticker">${escapeHtml(sticker)}</span>`).join("")}</div>` : "";
   const tags = entry.tags.length ? `
     <div class="entry-tags">${entry.tags.map((tag) => `<button class="tag-chip" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join("")}</div>` : "";
   const dateObj = new Date(entry.datetime);
@@ -633,6 +637,7 @@ function entryCard(entry, { showDate = false } = {}) {
         
         ${entry.text ? `<div class="entry-text">${escapeHtml(entry.text)}</div>` : ""}
         ${photos}
+        ${stickers}
         ${tags}
         ${showDate ? `<div class="entry-date">${dateText}</div>` : ""}
         <div class="entry-actions">
@@ -922,6 +927,7 @@ function openComposer(entry = null) {
   state.editingId = entry?.id || null;
   state.pendingPhotos = [];
   state.existingPhotos = entry ? [...entry.photos] : [];
+  state.stickers = entry ? [...(entry.stickers || [])] : [];
 
   const baseDate = entry ? new Date(entry.datetime) : new Date();
   if (!entry && state.selectedDate !== dateKey(new Date())) {
@@ -935,6 +941,8 @@ function openComposer(entry = null) {
   $("#tagInput").value = entry?.tags?.length ? entry.tags.map((tag) => `#${tag}`).join(" ") : "";
   $("#composerMessage").textContent = entry ? "기록 수정 중" : "";
   renderPhotoPreview();
+  renderStickers();
+  $("#stickerPicker").hidden = true;
   $("#composerBackdrop").hidden = false;
   adjustComposerForKeyboard();
   setTimeout(() => $("#entryText").focus({ preventScroll: true }), 60);
@@ -946,6 +954,7 @@ function closeComposer() {
   state.editingId = null;
   state.pendingPhotos = [];
   state.existingPhotos = [];
+  state.stickers = [];
 }
 
 function renderPhotoPreview() {
@@ -963,6 +972,11 @@ function renderPhotoPreview() {
   hydratePhotos($("#photoPreview"));
 }
 
+function renderStickers() {
+  $("#stickerSelected").innerHTML = state.stickers.map((sticker, index) => `<button class="sticker" type="button" data-remove-sticker="${index}" title="떼기">${escapeHtml(sticker)} ×</button>`).join("");
+  $("#stickerPicker").innerHTML = STICKERS.map((sticker) => `<button class="sticker" type="button" data-add-sticker="${escapeHtml(sticker)}">${escapeHtml(sticker)}</button>`).join("");
+}
+
 function parseTags(value) {
   return [...new Set(
     value.split(/[\s,]+/)
@@ -974,8 +988,8 @@ function parseTags(value) {
 async function saveEntry() {
   const text = $("#entryText").value.trim();
   const datetimeValue = $("#entryDateTime").value;
-  if (!text && state.pendingPhotos.length === 0 && state.existingPhotos.length === 0) {
-    toast("글이나 미디어를 먼저 넣어줘.");
+  if (!text && state.pendingPhotos.length === 0 && state.existingPhotos.length === 0 && state.stickers.length === 0) {
+    toast("글이나 미디어, 스티커를 먼저 넣어줘.");
     return;
   }
   if (!datetimeValue) {
@@ -1012,6 +1026,7 @@ async function saveEntry() {
       datetime: new Date(datetimeValue).toISOString(),
       tags: parseTags($("#tagInput").value),
       photos: [...state.existingPhotos, ...uploadedPaths],
+      stickers: [...state.stickers],
       createdAt: oldEntry?.createdAt || now,
       updatedAt: now
     });
@@ -1249,6 +1264,25 @@ function bindEvents() {
   });
   $("#tagFocusBtn").addEventListener("click", () => $("#tagInput").focus());
   $("#voiceBtn").addEventListener("click", toggleVoice);
+  $("#stickerBtn").addEventListener("click", () => {
+    const picker = $("#stickerPicker");
+    picker.hidden = !picker.hidden;
+    renderStickers();
+  });
+  $("#stickerPicker").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-add-sticker]");
+    if (!button) return;
+    if (state.stickers.length >= 12) { toast("스티커는 기록 하나에 최대 12개까지야."); return; }
+    state.stickers.push(button.dataset.addSticker);
+    renderStickers();
+  });
+  $("#stickerSelected").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-remove-sticker]");
+    if (!button) return;
+    if (!confirm("이 스티커를 뗄까?")) return;
+    state.stickers.splice(Number(button.dataset.removeSticker), 1);
+    renderStickers();
+  });
   let recorder = null;
   let recordChunks = [];
   $("#recordBtn").addEventListener("click", async () => {
@@ -1438,7 +1472,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=39", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=41", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
