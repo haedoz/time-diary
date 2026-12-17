@@ -23,7 +23,7 @@
     } catch {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;600;800&family=Noto+Serif+KR:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=85">
+  <link rel="stylesheet" href="./styles.css?v=86">
 </head>
 <body>
   <div id="app" class="app">
@@ -112,6 +112,7 @@
       </section>
 
       <section id="view-settings" class="view" aria-label="설정">
+        <h2 class="settings-title">설정</h2>
         <div class="preview-card" aria-hidden="true">
           <p class="preview-title">미리보기</p>
           <div class="weekdays"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
@@ -185,7 +186,7 @@
         <div class="settings-col">
         <p class="settings-label">동기화</p>
         <div id="syncForm" class="card form-card">
-          <div class="sync-head"><h3>GitHub 동기화</h3><span id="syncBadge" class="sync-badge">로컬 모드</span></div>
+          <div class="sync-head"><h3>동기화</h3><span id="syncBadge" class="sync-badge">로컬 모드</span></div>
           <label>
             <span>이름</span>
             <input id="repoNameInput" type="text" placeholder="예: haedo" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -215,7 +216,7 @@
           <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>미디어 제외</small></button>
           <label class="list-row file-label"><span>백업에서 복원</span><small>JSON 파일</small><input id="importJsonInput" type="file" accept="application/json" hidden></label>
           <button id="deleteAllBtn" class="list-row danger-row" type="button"><span>모든 기록 지우기</span></button>
-          <button id="forceUpdateBtn" class="wide-btn" type="button">새 버전 강제 적용</button><p class="message">타임일기 v85</p>
+          <button id="forceUpdateBtn" class="wide-btn" type="button">새 버전 강제 적용</button><p class="message">타임일기 v86</p>
         </div>
         </div>
       </section>
@@ -286,6 +287,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=85" defer></script>
+  <script src="./app.js?v=86" defer></script>
 </body>
 </html>
