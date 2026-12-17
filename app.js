@@ -24,6 +24,7 @@ const THEMES = [
 
 const state = {
   view: "diary",
+  grassYear: new Date().getFullYear(),
   selectedDate: dateKey(new Date()),
   calendarMonth: startOfMonth(new Date()),
   calendarExpanded: false,
@@ -637,15 +638,35 @@ function renderStatsCharts(entries) {
   }
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const end = new Date(today);
+  const years = new Set([today.getFullYear()]);
+  for (const entry of entries) {
+    const date = new Date(entry.datetime);
+    if (!Number.isNaN(date.getTime())) years.add(date.getFullYear());
+  }
+  if (!years.has(state.grassYear)) state.grassYear = today.getFullYear();
+  $("#grassYears").innerHTML = [...years].sort((a, b) => b - a).map((year) => `<button type="button" class="grass-year${year === state.grassYear ? " active" : ""}" data-year="${year}">${year}년</button>`).join("");
+  $$("#grassYears .grass-year").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.grassYear = Number(button.dataset.year);
+      renderAnalysis();
+      requestAnimationFrame(() => {
+        const scroller = $("#grassScroll");
+        if (scroller) scroller.scrollLeft = state.grassYear === today.getFullYear() ? scroller.scrollWidth : 0;
+      });
+    });
+  });
+  const yearStart = new Date(state.grassYear, 0, 1);
+  const yearEnd = new Date(state.grassYear, 11, 31);
+  const start = new Date(yearStart);
+  start.setDate(start.getDate() - start.getDay());
+  const end = new Date(yearEnd);
   end.setDate(end.getDate() + (6 - end.getDay()));
-  const start = new Date(end);
-  start.setDate(start.getDate() - (53 * 7 - 1));
+  const weekCount = Math.round((end - start) / (7 * 24 * 60 * 60 * 1000)) + 1;
   const cells = [];
   const monthLabels = [];
   let total = 0;
   let activeDays = 0;
-  for (let week = 0; week < 53; week += 1) {
+  for (let week = 0; week < weekCount; week += 1) {
     const weekStart = new Date(start);
     weekStart.setDate(start.getDate() + week * 7);
     const labelDate = new Date(weekStart);
@@ -655,14 +676,18 @@ function renderStatsCharts(entries) {
       const date = new Date(start);
       date.setDate(start.getDate() + week * 7 + day);
       const key = dateKey(date);
-      const count = date > today ? 0 : (countByDate.get(key) || 0);
-      if (date <= today && count > 0) { total += count; activeDays += 1; }
+      const inYear = date.getFullYear() === state.grassYear;
+      const count = !inYear || date > today ? 0 : (countByDate.get(key) || 0);
+      if (inYear && date <= today && count > 0) { total += count; activeDays += 1; }
       const level = count === 0 ? 0 : count === 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4;
-      cells.push(`<button type="button" class="grass-cell level-${level}${date > today ? " future" : ""}${key === dateKey(today) ? " today" : ""}" data-date="${key}" data-count="${count}" title="${key} · ${count}개" aria-label="${key} 기록 ${count}개"></button>`);
+      cells.push(`<button type="button" class="grass-cell level-${level}${!inYear || date > today ? " future" : ""}${key === dateKey(today) ? " today" : ""}" data-date="${key}" data-count="${count}" title="${key} · ${count}개" aria-label="${key} 기록 ${count}개"></button>`);
     }
   }
+  $("#grassGrid").style.gridTemplateColumns = `repeat(${weekCount},13px)`;
+  $("#grassMonths").style.gridTemplateColumns = `repeat(${weekCount},13px)`;
   $("#grassGrid").innerHTML = cells.join("");
   $("#grassMonths").innerHTML = monthLabels.map((label) => `<span>${label}</span>`).join("");
+  $("#grassTitle").textContent = `${state.grassYear}년 기록 잔디`;
   $("#grassMeta").textContent = `${total}개 · ${activeDays}일`;
   $("#grassDetail").textContent = "칸을 누르면 그날 기록 수를 보여줘.";
   $$("#grassGrid .grass-cell").forEach((cell) => {

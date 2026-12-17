@@ -361,3 +361,10 @@ html[data-mode="dark"] .grass-cell.level-3{background:color-mix(in srgb,var(--ac
 
 .topbar-logo{width:min(250px,58vw);height:auto;border-radius:18px;object-fit:cover}
 .topbar{padding-top:8px;padding-bottom:8px}
+
+.topbar-logo{width:150px;height:45px;border-radius:0;object-fit:contain}
+.topbar{padding-top:8px;padding-bottom:8px}
+
+.grass-years{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
+.grass-year{border:0;border-radius:999px;padding:8px 13px;background:var(--accent-pale);color:var(--muted);font-weight:800}
+.grass-year.active{background:var(--accent);color:white}

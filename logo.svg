@@ -1,77 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 118">
-
-<defs>
-  <g id="face-white">
-    <circle cx="-24" cy="-24" r="12" fill="#fff" stroke="#3a2a28" stroke-width="5"/>
-    <circle cx="24" cy="-24" r="12" fill="#fff" stroke="#3a2a28" stroke-width="5"/>
-    <ellipse cx="0" cy="0" rx="42" ry="36" fill="#fff" stroke="#3a2a28" stroke-width="5"/>
-    <circle cx="-15" cy="-2" r="5" fill="#3a2a28"/><circle cx="15" cy="-2" r="5" fill="#3a2a28"/>
-    <circle cx="-13.5" cy="-3.5" r="1.6" fill="#fff"/><circle cx="16.5" cy="-3.5" r="1.6" fill="#fff"/>
-    <path d="M-4 9c2 3 6 3 8 0" fill="none" stroke="#3a2a28" stroke-width="3.4" stroke-linecap="round"/>
-    <ellipse cx="-25" cy="11" rx="10" ry="6" fill="#f7b7c4"/><ellipse cx="25" cy="11" rx="10" ry="6" fill="#f7b7c4"/>
-    <path d="M-30 11h10M20 11h10" stroke="#e58aa0" stroke-width="2.4" stroke-linecap="round"/>
-  </g>
-  <g id="face-rabbit">
-    <ellipse cx="-15" cy="-48" rx="9" ry="30" fill="#fff3cf" stroke="#3a2a28" stroke-width="5"/>
-    <ellipse cx="15" cy="-48" rx="9" ry="30" fill="#fff3cf" stroke="#3a2a28" stroke-width="5"/>
-    <ellipse cx="-15" cy="-50" rx="4" ry="20" fill="#f7b7c4"/><ellipse cx="15" cy="-50" rx="4" ry="20" fill="#f7b7c4"/>
-    <ellipse cx="0" cy="0" rx="44" ry="38" fill="#fff3cf" stroke="#3a2a28" stroke-width="5"/>
-    <path d="M-28 -18c6-8 15-11 22-8M28 -18c-6-8-15-11-22-8" fill="none" stroke="#3a2a28" stroke-width="3.6" stroke-linecap="round"/>
-    <circle cx="-15" cy="0" r="5" fill="#3a2a28"/><circle cx="15" cy="0" r="5" fill="#3a2a28"/>
-    <circle cx="-13.5" cy="-1.5" r="1.6" fill="#fff"/><circle cx="16.5" cy="-1.5" r="1.6" fill="#fff"/>
-    <path d="M-5 10c2-3 5-3 5 0 0-3 3-3 5 0" fill="none" stroke="#3a2a28" stroke-width="3.2" stroke-linecap="round"/>
-    <ellipse cx="-26" cy="12" rx="10" ry="6" fill="#f7b7c4"/><ellipse cx="26" cy="12" rx="10" ry="6" fill="#f7b7c4"/>
-    <path d="M-31 12h10M21 12h10" stroke="#e58aa0" stroke-width="2.4" stroke-linecap="round"/>
-  </g>
-  <g id="face-bow">
-    <path d="M-38 -28 L0 -12 L-38 6 ZM38 -28 L0 -12 L38 6 Z" fill="#7fa8c9" stroke="#3a2a28" stroke-width="5" stroke-linejoin="round"/>
-    <ellipse cx="0" cy="4" rx="42" ry="36" fill="#fff" stroke="#3a2a28" stroke-width="5"/>
-    <circle cx="-15" cy="2" r="5" fill="#3a2a28"/><circle cx="15" cy="2" r="5" fill="#3a2a28"/>
-    <circle cx="-13.5" cy=".5" r="1.6" fill="#fff"/><circle cx="16.5" cy=".5" r="1.6" fill="#fff"/>
-    <ellipse cx="0" cy="15" rx="6" ry="7" fill="#fff" stroke="#3a2a28" stroke-width="3.2"/>
-    <ellipse cx="-25" cy="14" rx="10" ry="6" fill="#f7b7c4"/><ellipse cx="25" cy="14" rx="10" ry="6" fill="#f7b7c4"/>
-    <path d="M-30 14h10M20 14h10" stroke="#e58aa0" stroke-width="2.4" stroke-linecap="round"/>
-  </g>
-  <g id="face-pink">
-    <path d="M-42 -34c-8-14 4-26 16-18 8 5 8 16 2 24zM42 -34c8-14-4-26-16-18-8 5-8 16-2 24z" fill="#f7b7c4" stroke="#3a2a28" stroke-width="5" stroke-linejoin="round"/>
-    <ellipse cx="0" cy="2" rx="46" ry="38" fill="#fff0ee" stroke="#3a2a28" stroke-width="5"/>
-    <path d="M-46 -12c16-14 76-14 92 0-14-20-78-20-92 0z" fill="#f7b7c4"/>
-    <circle cx="-16" cy="4" r="6" fill="#3a2a28"/><circle cx="16" cy="4" r="6" fill="#3a2a28"/>
-    <circle cx="-14" cy="2" r="1.8" fill="#fff"/><circle cx="18" cy="2" r="1.8" fill="#fff"/>
-    <path d="M-5 15c2-3 5-3 5 0 0-3 3-3 5 0" fill="none" stroke="#3a2a28" stroke-width="3.2" stroke-linecap="round"/>
-    <ellipse cx="-28" cy="16" rx="11" ry="6.5" fill="#f7b7c4"/><ellipse cx="28" cy="16" rx="11" ry="6.5" fill="#f7b7c4"/>
-    <path d="M-34 16h12M22 16h12" stroke="#3a2a28" stroke-width="2.6" stroke-linecap="round"/>
-  </g>
-  <g id="face-star">
-    <path d="M0 -46 L13 -18 L43 -15 L21 5 L28 35 L0 19 L-28 35 L-21 5 L-43 -15 L-13 -18 Z" fill="#ffe45c" stroke="#3a2a28" stroke-width="5" stroke-linejoin="round"/>
-    <circle cx="-13" cy="-2" r="4.6" fill="#3a2a28"/><circle cx="13" cy="-2" r="4.6" fill="#3a2a28"/>
-    <rect x="-14" y="9" width="28" height="14" rx="4" fill="#fff" stroke="#3a2a28" stroke-width="3.4"/>
-    <path d="M-5 9v14M5 9v14" stroke="#3a2a28" stroke-width="2.6"/>
-  </g>
-  <g id="face-squirrel">
-    <ellipse cx="34" cy="-38" rx="24" ry="34" fill="#cdeaf7" transform="rotate(24 34 -38)"/>
-    <circle cx="-30" cy="-24" r="15" fill="#fff" stroke="#3a2a28" stroke-width="5"/>
-    <circle cx="30" cy="-24" r="15" fill="#fff" stroke="#3a2a28" stroke-width="5"/>
-    <ellipse cx="-30" cy="-24" rx="7" ry="9" fill="#cdeaf7"/><ellipse cx="30" cy="-24" rx="7" ry="9" fill="#cdeaf7"/>
-    <ellipse cx="0" cy="2" rx="46" ry="38" fill="#fff" stroke="#3a2a28" stroke-width="5"/>
-    <ellipse cx="-16" cy="2" rx="7" ry="9" fill="#3a2a28"/><ellipse cx="16" cy="2" rx="7" ry="9" fill="#3a2a28"/>
-    <circle cx="0" cy="8" r="8" fill="#cdeaf7"/>
-    <path d="M-5 18c2-3 5-3 5 0 0-3 3-3 5 0" fill="none" stroke="#3a2a28" stroke-width="3.2" stroke-linecap="round"/>
-    <ellipse cx="-30" cy="16" rx="10" ry="6" fill="#f7b7c4"/><ellipse cx="30" cy="16" rx="10" ry="6" fill="#f7b7c4"/>
-    <path d="M-35 16h10M25 16h10" stroke="#e58aa0" stroke-width="2.4" stroke-linecap="round"/>
-  </g>
-</defs>
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 84">
   <style>
-    .word{font-family:'Arial Rounded MT Bold','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:42px;font-weight:900;letter-spacing:-2.5px}
-    .shadow{fill:#5b3a32;opacity:.16}
-    .main{fill:#f58ca7;stroke:#ffffff;stroke-width:7;paint-order:stroke;stroke-linejoin:round}
+    .letter{font-family:'Arial Rounded MT Bold','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:58px;font-weight:900;letter-spacing:-4px;stroke:#ffffff;stroke-width:8;paint-order:stroke;stroke-linejoin:round}
+    .shadow{font-family:'Arial Rounded MT Bold','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:58px;font-weight:900;letter-spacing:-4px;fill:#5b3a32;opacity:.14}
   </style>
-  <use href="#face-pink" transform="translate(48 42) scale(.72)"/>
-  <use href="#face-rabbit" transform="translate(112 48) scale(.62)"/>
-  <use href="#face-white" transform="translate(174 42) scale(.72)"/>
-  <use href="#face-bow" transform="translate(236 44) scale(.72)"/>
-  <use href="#face-squirrel" transform="translate(306 44) scale(.68)"/>
-  <text class="word shadow" x="183" y="105" text-anchor="middle">Little Hours</text>
-  <text class="word main" x="180" y="102" text-anchor="middle">Little Hours</text>
+  <text class="shadow" x="143" y="62" text-anchor="middle">HAEDO</text>
+  <text class="letter" x="140" y="59" text-anchor="middle"><tspan fill="#f58ca7">H</tspan><tspan fill="#f2b84b">A</tspan><tspan fill="#8fbf7f">E</tspan><tspan fill="#7fa8c9">D</tspan><tspan fill="#f58ca7">O</tspan></text>
+  <!-- tiny face inside O area -->
+  <circle cx="225" cy="38" r="3" fill="#5b3a32"/>
+  <circle cx="239" cy="38" r="3" fill="#5b3a32"/>
+  <ellipse cx="218" cy="47" rx="5" ry="3" fill="#f7b7c4"/>
+  <ellipse cx="246" cy="47" rx="5" ry="3" fill="#f7b7c4"/>
+  <path d="M229 47c2 2 4 2 6 0" fill="none" stroke="#5b3a32" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M38 14l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z" fill="#f6c3c8"/>
+  <path d="M252 10c-4-3.4-6.4-5.6-6.4-8.2 0-2.2 1.6-3.8 3.6-3.8 1.2 0 2.2.7 2.8 1.7.6-1 1.6-1.7 2.8-1.7 2 0 3.6 1.6 3.6 3.8 0 2.6-2.4 4.8-6.4 8.2z" fill="#e45d68" transform="translate(0 8)"/>
+  <path d="M54 70c48 7 124 7 172 0" fill="none" stroke="#f6c3c8" stroke-width="5" stroke-linecap="round"/>
 </svg>
