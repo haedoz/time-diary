@@ -779,3 +779,6 @@ html[data-pattern="dots"] body::before{background-image:radial-gradient(color-mi
 
 .video-spinner{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:video-spin .8s linear infinite}
 @keyframes video-spin{to{transform:rotate(360deg)}}
+
+.entry-card{cursor:pointer}
+.danger-tool{color:#d92d20;background:#fff1f2 !important}

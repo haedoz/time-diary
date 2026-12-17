@@ -686,10 +686,6 @@ function entryCard(entry, { showDate = false } = {}) {
         ${photos}
         ${tags}
         ${showDate ? `<div class="entry-date">${dateText}</div>` : ""}
-        <div class="entry-actions">
-          <button type="button" data-action="edit" aria-label="수정" title="수정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4L8 20H4v-4L14.5 5.5Z"/><path d="m12.5 7.5 4 4"/></svg></button>
-          <button type="button" data-action="delete" aria-label="삭제" title="삭제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
-        </div>
       </div>
     </article>`;
 }
@@ -986,6 +982,7 @@ function toLocalInputValue(date) {
 }
 
 function openComposer(entry = null) {
+  const deleteBtn = $("#deleteEntryBtn"); if (deleteBtn) deleteBtn.hidden = !entry;
   state.editingId = entry?.id || null;
   state.pendingPhotos = [];
   state.existingPhotos = entry ? [...entry.photos] : [];
@@ -1349,6 +1346,18 @@ function bindEvents() {
     state.calendarMonth = startOfMonth(new Date());
     renderDiary();
   });
+  let calendarTouchX = null;
+  const calendarArea = $("#calendarGrid")?.closest(".sheet-head") || $("#calendarGrid");
+  calendarArea?.addEventListener("touchstart", (event) => { calendarTouchX = event.touches[0].clientX; }, { passive: true });
+  calendarArea?.addEventListener("touchend", (event) => {
+    if (calendarTouchX === null) return;
+    const dx = event.changedTouches[0].clientX - calendarTouchX;
+    calendarTouchX = null;
+    if (Math.abs(dx) < 45) return;
+    state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + (dx < 0 ? 1 : -1), 1);
+    state.calendarExpanded = true;
+    renderCalendar();
+  }, { passive: true });
   $("#prevMonthBtn").addEventListener("click", () => {
     state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() - 1, 1);
     state.calendarExpanded = true;
@@ -1389,6 +1398,13 @@ function bindEvents() {
       renderTags();
       return;
     }
+    const entryCardEl = event.target.closest(".entry-card");
+    if (entryCardEl && !event.target.closest("button,input,audio,video,.photo-grid,.entry-tags")) {
+      const row = entryCardEl.closest("[data-entry-id]");
+      const entry = data.entries.find((item) => item.id === row?.dataset.entryId);
+      if (entry) openComposer(entry);
+      return;
+    }
     const actionButton = event.target.closest("[data-action]");
     if (!actionButton) return;
     const row = actionButton.closest("[data-entry-id]");
@@ -1402,6 +1418,7 @@ function bindEvents() {
 
   $("#cancelEntryBtn").addEventListener("click", closeComposer);
   $("#saveEntryBtn").addEventListener("click", saveEntry);
+  $("#deleteEntryBtn")?.addEventListener("click", () => { const id = state.editingId; if (id) { closeComposer(); deleteEntry(id); } });
   $("#nowBtn").addEventListener("click", () => {
     $("#entryDateTime").value = toLocalInputValue(new Date());
   });
@@ -1619,7 +1636,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=77", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=78", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
