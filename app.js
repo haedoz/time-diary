@@ -1,0 +1,1007 @@
+"use strict";
+
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+
+const LS = {
+  config: "timeDiary.githubConfig.v1",
+  data: "timeDiary.data.v1",
+  dirty: "timeDiary.dirty.v1",
+  sha: "timeDiary.sha.v1"
+};
+
+const state = {
+  view: "diary",
+  selectedDate: dateKey(new Date()),
+  calendarMonth: startOfMonth(new Date()),
+  calendarExpanded: false,
+  editingId: null,
+  pendingPhotos: [],
+  existingPhotos: [],
+  selectedTag: "",
+  syncing: false,
+  lastSyncAt: null,
+  photoUrls: new Map(),
+  recognition: null,
+  listening: false
+};
+
+let config = loadJson(LS.config, { name: "", token: "", branch: "main", folder: "diary" });
+let data = normalizeData(loadJson(LS.data, null));
+let dirty = localStorage.getItem(LS.dirty) === "1";
+let remoteSha = localStorage.getItem(LS.sha) || "";
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function normalizeData(input) {
+  const base = {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    entries: [],
+    deleted: {},
+    settings: { mode: "system", theme: "yellow", font: "normal" }
+  };
+  if (!input || typeof input !== "object") return base;
+  return {
+    ...base,
+    ...input,
+    entries: Array.isArray(input.entries) ? input.entries.map(normalizeEntry).filter(Boolean) : [],
+    deleted: input.deleted && typeof input.deleted === "object" ? input.deleted : {},
+    settings: { ...base.settings, ...(input.settings || {}) }
+  };
+}
+
+function normalizeEntry(entry) {
+  if (!entry || !entry.id) return null;
+  const createdAt = entry.createdAt || entry.datetime || new Date().toISOString();
+  return {
+    id: String(entry.id),
+    text: String(entry.text || ""),
+    datetime: entry.datetime || createdAt,
+    tags: Array.isArray(entry.tags) ? entry.tags.map(String) : [],
+    photos: Array.isArray(entry.photos) ? entry.photos.map(String) : [],
+    createdAt,
+    updatedAt: entry.updatedAt || createdAt
+  };
+}
+
+function saveLocal() {
+  localStorage.setItem(LS.data, JSON.stringify(data));
+  localStorage.setItem(LS.dirty, dirty ? "1" : "0");
+  if (remoteSha) localStorage.setItem(LS.sha, remoteSha);
+}
+
+function saveConfig() {
+  localStorage.setItem(LS.config, JSON.stringify(config));
+}
+
+function dateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function startOfMonth(date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+function parseDateKey(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function entryDateKey(entry) {
+  return dateKey(new Date(entry.datetime));
+}
+
+function formatDateTitle(key) {
+  const date = parseDateKey(key);
+  return new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" }).format(date);
+}
+
+function formatTime(iso) {
+  return new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+}
+
+function uid() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char]));
+}
+
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function setSyncBadge(text) {
+  $("#syncBadge").textContent = text;
+}
+
+function updateSyncBadge() {
+  if (!isConfigured()) {
+    setSyncBadge(dirty ? "로컬 저장됨" : "로컬 모드");
+  } else if (state.syncing) {
+    setSyncBadge("동기화 중…");
+  } else if (dirty) {
+    setSyncBadge("동기화 대기");
+  } else if (state.lastSyncAt) {
+    setSyncBadge(`동기화 ${formatTime(state.lastSyncAt)}`);
+  } else {
+    setSyncBadge("GitHub 연결됨");
+  }
+}
+
+function isConfigured() {
+  return Boolean(config.name && config.token && /^[^/\s]+\/[^/\s]+$/.test(config.name.trim()));
+}
+
+function repoParts() {
+  const [owner, repo] = config.name.trim().split("/");
+  return { owner, repo };
+}
+
+function cleanFolder() {
+  return (config.folder || "diary").trim().replace(/^\/+|\/+$/g, "") || "diary";
+}
+
+function dataPath() {
+  return `${cleanFolder()}/diary.json`;
+}
+
+function encodePath(path) {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+function utf8ToBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary);
+}
+
+function base64ToUtf8(base64) {
+  const binary = atob(base64.replace(/\s/g, ""));
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function base64ToBlob(base64, type = "application/octet-stream") {
+  const binary = atob(base64.replace(/\s/g, ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+
+async function githubRequest(path, options = {}) {
+  const { owner, repo } = repoParts();
+  const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodePath(path)}${options.query || ""}`;
+  const response = await fetch(url, {
+    method: options.method || "GET",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${config.token.trim()}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(options.body ? { "Content-Type": "application/json" } : {})
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+    cache: "no-store"
+  });
+
+  if (response.status === 404 && options.allow404) return null;
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const json = await response.json();
+      detail = json.message || "";
+    } catch { /* ignore */ }
+    const error = new Error(detail || `GitHub 요청 실패 (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
+  return response.status === 204 ? null : response.json();
+}
+
+async function fetchBlobBase64(sha) {
+  const { owner, repo } = repoParts();
+  const response = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs/${encodeURIComponent(sha)}`, {
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${config.token.trim()}`,
+      "X-GitHub-Api-Version": "2022-11-28"
+    },
+    cache: "no-store"
+  });
+  if (!response.ok) throw new Error(`GitHub 파일 불러오기 실패 (${response.status})`);
+  const blob = await response.json();
+  return blob.content || "";
+}
+
+async function fetchRemoteData() {
+  const branch = encodeURIComponent(config.branch || "main");
+  const file = await githubRequest(dataPath(), { query: `?ref=${branch}`, allow404: true });
+  if (!file) return { data: null, sha: "" };
+  const content = file.content || await fetchBlobBase64(file.sha);
+  return { data: normalizeData(JSON.parse(base64ToUtf8(content))), sha: file.sha };
+}
+
+function mergeData(local, remote) {
+  if (!remote) return local;
+  const deleted = { ...(remote.deleted || {}), ...(local.deleted || {}) };
+  for (const [id, deletedAt] of Object.entries(remote.deleted || {})) {
+    if (!deleted[id] || deletedAt > deleted[id]) deleted[id] = deletedAt;
+  }
+  const byId = new Map();
+  for (const entry of [...remote.entries, ...local.entries]) {
+    const existing = byId.get(entry.id);
+    if (!existing || entry.updatedAt > existing.updatedAt) byId.set(entry.id, entry);
+  }
+  const entries = [...byId.values()].filter((entry) => {
+    const deletedAt = deleted[entry.id];
+    return !deletedAt || entry.updatedAt > deletedAt;
+  }).sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+
+  return normalizeData({
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    entries,
+    deleted,
+    settings: { ...remote.settings, ...local.settings }
+  });
+}
+
+async function pullRemote({ quiet = false } = {}) {
+  if (!isConfigured() || state.syncing) return false;
+  state.syncing = true;
+  updateSyncBadge();
+  try {
+    const remote = await fetchRemoteData();
+    if (remote.data) {
+      const before = JSON.stringify(data.entries);
+      data = mergeData(data, remote.data);
+      remoteSha = remote.sha;
+      if (JSON.stringify(data.entries) !== before) renderAll();
+      applySettings();
+    } else if (!dirty && data.entries.length === 0) {
+      remoteSha = "";
+    }
+    state.lastSyncAt = new Date().toISOString();
+    saveLocal();
+    if (!quiet) toast("최신 기록을 불러왔어.");
+    return true;
+  } catch (error) {
+    if (!quiet) toast(syncErrorMessage(error));
+    return false;
+  } finally {
+    state.syncing = false;
+    updateSyncBadge();
+  }
+}
+
+async function pushRemote({ quiet = false } = {}) {
+  if (!isConfigured() || state.syncing) return false;
+  state.syncing = true;
+  updateSyncBadge();
+  try {
+    // 저장 직전에 원격 변경을 합쳐서 다른 기기의 기록을 덮지 않게 한다.
+    const remote = await fetchRemoteData();
+    if (remote.data) {
+      data = mergeData(data, remote.data);
+      remoteSha = remote.sha;
+    }
+    data.updatedAt = new Date().toISOString();
+    const body = {
+      message: `diary: update ${new Date().toISOString()}`,
+      content: utf8ToBase64(JSON.stringify(data, null, 2)),
+      branch: config.branch || "main"
+    };
+    if (remoteSha) body.sha = remoteSha;
+    const result = await githubRequest(dataPath(), { method: "PUT", body });
+    remoteSha = result.content.sha;
+    dirty = false;
+    state.lastSyncAt = new Date().toISOString();
+    saveLocal();
+    renderAll();
+    if (!quiet) toast("GitHub에 동기화했어.");
+    return true;
+  } catch (error) {
+    dirty = true;
+    saveLocal();
+    if (!quiet) toast(syncErrorMessage(error));
+    return false;
+  } finally {
+    state.syncing = false;
+    updateSyncBadge();
+  }
+}
+
+async function syncNow(options = {}) {
+  if (!isConfigured()) {
+    toast("설정에서 이름과 토큰을 먼저 입력해줘.");
+    switchView("settings");
+    return false;
+  }
+  return dirty ? pushRemote(options) : pullRemote(options);
+}
+
+function syncErrorMessage(error) {
+  if (error.status === 401) return "토큰이 맞지 않거나 만료됐어.";
+  if (error.status === 403) return "토큰 권한이 부족해. 해당 레포의 Contents 읽기/쓰기 권한을 확인해줘.";
+  if (error.status === 404) return "레포를 찾지 못했어. 이름과 토큰 접근 범위를 확인해줘.";
+  if (error.status === 409 || error.status === 422) return "다른 기기와 동시에 저장돼서 충돌했어. 다시 동기화해줘.";
+  return `동기화 실패: ${error.message}`;
+}
+
+async function uploadPhoto(file, entryId, index) {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const now = new Date();
+  const path = `${cleanFolder()}/photos/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${entryId}-${index}-${uid()}.${ext}`;
+  const content = arrayBufferToBase64(await file.arrayBuffer());
+  await githubRequest(path, {
+    method: "PUT",
+    body: {
+      message: `diary: add photo ${entryId}`,
+      content,
+      branch: config.branch || "main"
+    }
+  });
+  return path;
+}
+
+async function deleteRemoteFile(path) {
+  if (!isConfigured() || !path) return;
+  try {
+    const branch = encodeURIComponent(config.branch || "main");
+    const file = await githubRequest(path, { query: `?ref=${branch}`, allow404: true });
+    if (!file) return;
+    await githubRequest(path, {
+      method: "DELETE",
+      body: {
+        message: `diary: delete photo ${path}`,
+        sha: file.sha,
+        branch: config.branch || "main"
+      }
+    });
+  } catch {
+    // 사진 파일 삭제 실패가 일기 삭제를 막지 않게 한다.
+  }
+}
+
+async function photoUrl(path) {
+  if (state.photoUrls.has(path)) return state.photoUrls.get(path);
+  if (!isConfigured()) return "";
+  const branch = encodeURIComponent(config.branch || "main");
+  const file = await githubRequest(path, { query: `?ref=${branch}`, allow404: true });
+  if (!file) return "";
+  const content = file.content || await fetchBlobBase64(file.sha);
+  const ext = path.split(".").pop().toLowerCase();
+  const type = ext === "png" ? "image/png" : ext === "gif" ? "image/gif" : ext === "webp" ? "image/webp" : "image/jpeg";
+  const url = URL.createObjectURL(base64ToBlob(content, type));
+  state.photoUrls.set(path, url);
+  return url;
+}
+
+async function hydratePhotos(root = document) {
+  const images = [...root.querySelectorAll("img[data-photo-path]")];
+  await Promise.all(images.map(async (img) => {
+    try {
+      const url = await photoUrl(img.dataset.photoPath);
+      if (url) img.src = url;
+      else img.alt = "사진을 불러오지 못했어";
+    } catch {
+      img.alt = "사진을 불러오지 못했어";
+    }
+  }));
+}
+
+function sortedEntries(entries = data.entries) {
+  return [...entries].sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+}
+
+function entriesForDate(key) {
+  return sortedEntries(data.entries.filter((entry) => entryDateKey(entry) === key));
+}
+
+function entryCard(entry, { showDate = false } = {}) {
+  const photos = entry.photos.length ? `
+    <div class="photo-grid ${entry.photos.length === 1 ? "one" : ""}">
+      ${entry.photos.map((path) => `<img data-photo-path="${escapeHtml(path)}" alt="일기 사진" loading="lazy">`).join("")}
+    </div>` : "";
+  const tags = entry.tags.length ? `
+    <div class="entry-tags">${entry.tags.map((tag) => `<button class="tag-chip" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join("")}</div>` : "";
+  const dateText = showDate ? `${formatDateTitle(entryDateKey(entry))} · ` : "";
+  return `
+    <article class="entry-row" data-entry-id="${entry.id}">
+      <div class="time-chip">${formatTime(entry.datetime)}</div>
+      <div class="entry-card">
+        ${showDate ? `<div class="message">${dateText}${formatTime(entry.datetime)}</div>` : ""}
+        ${entry.text ? `<div class="entry-text">${escapeHtml(entry.text)}</div>` : ""}
+        ${photos}
+        ${tags}
+        <div class="entry-actions">
+          <button type="button" data-action="edit">수정</button>
+          <button type="button" data-action="delete">삭제</button>
+        </div>
+      </div>
+    </article>`;
+}
+
+function renderTimeline(container, entries, options = {}) {
+  container.innerHTML = entries.length
+    ? entries.map((entry) => entryCard(entry, options)).join("")
+    : `<div class="empty">${options.emptyText || "아직 기록이 없어. + 버튼으로 첫 기록을 남겨줘."}</div>`;
+  hydratePhotos(container);
+}
+
+function renderCalendar() {
+  const month = state.calendarMonth;
+  $("#monthTitleBtn").textContent = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" }).format(month);
+  $("#toggleCalendarBtn").textContent = state.calendarExpanded ? "주간 달력으로 접기" : "월간 달력 펼치기";
+
+  const selected = parseDateKey(state.selectedDate);
+  let start;
+  let days;
+  if (state.calendarExpanded) {
+    start = new Date(month.getFullYear(), month.getMonth(), 1 - month.getDay());
+    days = 42;
+  } else {
+    start = new Date(selected);
+    start.setDate(selected.getDate() - selected.getDay());
+    days = 7;
+  }
+
+  const counts = new Map();
+  for (const entry of data.entries) counts.set(entryDateKey(entry), (counts.get(entryDateKey(entry)) || 0) + 1);
+  const today = dateKey(new Date());
+  let html = "";
+  for (let i = 0; i < days; i += 1) {
+    const date = new Date(start);
+    date.setDate(start.getDate() + i);
+    const key = dateKey(date);
+    const classes = ["day-btn"];
+    if (key === state.selectedDate) classes.push("selected");
+    if (key === today) classes.push("today");
+    if (date.getMonth() !== month.getMonth()) classes.push("other-month");
+    html += `<button type="button" class="${classes.join(" ")}" data-date="${key}" aria-label="${formatDateTitle(key)} 기록 ${counts.get(key) || 0}개">${date.getDate()}${counts.has(key) ? '<span class="dot"></span>' : ""}</button>`;
+  }
+  $("#calendarGrid").innerHTML = html;
+}
+
+function renderDiary() {
+  const entries = entriesForDate(state.selectedDate);
+  $("#selectedDateTitle").textContent = formatDateTitle(state.selectedDate);
+  $("#selectedDateMeta").textContent = entries.length ? `${entries.length}개의 기록` : "기록 없음";
+  renderTimeline($("#timeline"), entries);
+  renderCalendar();
+}
+
+function renderTags() {
+  const counts = new Map();
+  for (const entry of data.entries) {
+    for (const tag of entry.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
+  }
+  const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ko"));
+  $("#tagList").innerHTML = tags.length
+    ? tags.map(([tag, count]) => `<button class="tag-chip" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)} ${count}</button>`).join("")
+    : `<div class="empty">아직 태그가 없어.</div>`;
+
+  const results = state.selectedTag
+    ? sortedEntries(data.entries.filter((entry) => entry.tags.includes(state.selectedTag))).reverse()
+    : [];
+  renderTimeline($("#tagResults"), results, {
+    showDate: true,
+    emptyText: state.selectedTag ? `#${state.selectedTag} 기록이 없어.` : "위에서 태그를 골라줘."
+  });
+}
+
+function renderMedia() {
+  const items = sortedEntries(data.entries)
+    .flatMap((entry) => entry.photos.map((path) => ({ entry, path })))
+    .reverse();
+  $("#mediaMeta").textContent = `${items.length}개 항목`;
+  $("#mediaGrid").innerHTML = items.length
+    ? items.map(({ entry, path }) => `
+      <figure>
+        <img data-photo-path="${escapeHtml(path)}" alt="일기 사진" loading="lazy">
+        <figcaption>${entryDateKey(entry).slice(5)} ${formatTime(entry.datetime)}</figcaption>
+      </figure>`).join("")
+    : `<div class="empty">아직 사진이 없어.</div>`;
+  hydratePhotos($("#mediaGrid"));
+}
+
+function renderSearch() {
+  const query = $("#searchInput").value.trim().toLowerCase();
+  if (!query) {
+    renderTimeline($("#searchResults"), [], { emptyText: "검색어를 입력해줘." });
+    return;
+  }
+  const results = sortedEntries(data.entries.filter((entry) =>
+    entry.text.toLowerCase().includes(query) ||
+    entry.tags.some((tag) => tag.toLowerCase().includes(query.replace(/^#/, "")))
+  )).reverse();
+  renderTimeline($("#searchResults"), results, { showDate: true, emptyText: "찾은 기록이 없어." });
+}
+
+function applySettings() {
+  const settings = data.settings || {};
+  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const mode = settings.mode === "system" ? (prefersDark ? "dark" : "light") : settings.mode;
+  document.documentElement.dataset.mode = mode;
+  document.documentElement.dataset.theme = settings.theme || "yellow";
+  document.documentElement.dataset.font = settings.font || "normal";
+  $("#modeSelect").value = settings.mode || "system";
+  $("#themeSelect").value = settings.theme || "yellow";
+  $("#fontSelect").value = settings.font || "normal";
+  document.querySelector('meta[name="theme-color"]').content = mode === "dark" ? "#202327" : "#f7ead2";
+}
+
+function renderAll() {
+  $("#todayLabel").textContent = formatDateTitle(dateKey(new Date()));
+  renderDiary();
+  renderTags();
+  renderMedia();
+  renderSearch();
+  updateSyncBadge();
+}
+
+function switchView(view) {
+  state.view = view;
+  $$(".view").forEach((el) => el.classList.toggle("active", el.id === `view-${view}`));
+  $$(".bottom-nav button").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
+  $("#addBtn").style.display = view === "diary" ? "block" : "none";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function toLocalInputValue(date) {
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function openComposer(entry = null) {
+  state.editingId = entry?.id || null;
+  state.pendingPhotos = [];
+  state.existingPhotos = entry ? [...entry.photos] : [];
+
+  const baseDate = entry ? new Date(entry.datetime) : new Date();
+  if (!entry && state.selectedDate !== dateKey(new Date())) {
+    const selected = parseDateKey(state.selectedDate);
+    selected.setHours(baseDate.getHours(), baseDate.getMinutes(), 0, 0);
+    baseDate.setTime(selected.getTime());
+  }
+
+  $("#entryText").value = entry?.text || "";
+  $("#entryDateTime").value = toLocalInputValue(baseDate);
+  $("#tagInput").value = entry?.tags?.length ? entry.tags.map((tag) => `#${tag}`).join(" ") : "";
+  $("#composerMessage").textContent = entry ? "기록 수정 중" : "";
+  renderPhotoPreview();
+  $("#composerBackdrop").hidden = false;
+  adjustComposerForKeyboard();
+  setTimeout(() => $("#entryText").focus({ preventScroll: true }), 60);
+}
+
+function closeComposer() {
+  stopVoice();
+  $("#composerBackdrop").hidden = true;
+  state.editingId = null;
+  state.pendingPhotos = [];
+  state.existingPhotos = [];
+}
+
+function renderPhotoPreview() {
+  const existing = state.existingPhotos.map((path, index) => `
+    <div class="preview-item">
+      <img data-photo-path="${escapeHtml(path)}" alt="첨부 사진">
+      <button type="button" data-remove-existing="${index}" aria-label="사진 삭제">×</button>
+    </div>`).join("");
+  const pending = state.pendingPhotos.map((item, index) => `
+    <div class="preview-item">
+      <img src="${item.url}" alt="첨부할 사진">
+      <button type="button" data-remove-pending="${index}" aria-label="사진 삭제">×</button>
+    </div>`).join("");
+  $("#photoPreview").innerHTML = existing + pending;
+  hydratePhotos($("#photoPreview"));
+}
+
+function parseTags(value) {
+  return [...new Set(
+    value.split(/[\s,]+/)
+      .map((tag) => tag.trim().replace(/^#/, ""))
+      .filter(Boolean)
+  )];
+}
+
+async function saveEntry() {
+  const text = $("#entryText").value.trim();
+  const datetimeValue = $("#entryDateTime").value;
+  if (!text && state.pendingPhotos.length === 0 && state.existingPhotos.length === 0) {
+    toast("글이나 사진을 먼저 넣어줘.");
+    return;
+  }
+  if (!datetimeValue) {
+    toast("날짜와 시간을 확인해줘.");
+    return;
+  }
+
+  const saveBtn = $("#saveEntryBtn");
+  saveBtn.disabled = true;
+  $("#composerMessage").textContent = "저장 중…";
+
+  try {
+    const id = state.editingId || uid();
+    const oldEntry = data.entries.find((entry) => entry.id === id);
+    const removedPhotos = oldEntry
+      ? oldEntry.photos.filter((path) => !state.existingPhotos.includes(path))
+      : [];
+
+    let uploadedPaths = [];
+    if (state.pendingPhotos.length) {
+      if (!isConfigured()) {
+        throw new Error("사진은 GitHub 연결 후 저장할 수 있어. 설정에서 이름과 토큰을 입력해줘.");
+      }
+      for (let i = 0; i < state.pendingPhotos.length; i += 1) {
+        $("#composerMessage").textContent = `사진 업로드 중 ${i + 1}/${state.pendingPhotos.length}`;
+        uploadedPaths.push(await uploadPhoto(state.pendingPhotos[i].file, id, i + 1));
+      }
+    }
+
+    const now = new Date().toISOString();
+    const entry = normalizeEntry({
+      id,
+      text,
+      datetime: new Date(datetimeValue).toISOString(),
+      tags: parseTags($("#tagInput").value),
+      photos: [...state.existingPhotos, ...uploadedPaths],
+      createdAt: oldEntry?.createdAt || now,
+      updatedAt: now
+    });
+
+    const index = data.entries.findIndex((item) => item.id === id);
+    if (index >= 0) data.entries[index] = entry;
+    else data.entries.push(entry);
+    delete data.deleted[id];
+    data.updatedAt = now;
+    dirty = true;
+    state.selectedDate = entryDateKey(entry);
+    state.calendarMonth = startOfMonth(parseDateKey(state.selectedDate));
+    saveLocal();
+    renderAll();
+    closeComposer();
+
+    if (isConfigured()) {
+      const ok = await pushRemote({ quiet: true });
+      toast(ok ? "저장하고 동기화했어." : "기기에 저장했어. 동기화는 다시 시도할게.");
+      if (ok) {
+        for (const path of removedPhotos) deleteRemoteFile(path);
+      }
+    } else {
+      toast("이 기기에 저장했어.");
+    }
+  } catch (error) {
+    $("#composerMessage").textContent = error.message;
+    toast(error.message);
+  } finally {
+    saveBtn.disabled = false;
+  }
+}
+
+async function deleteEntry(id) {
+  const entry = data.entries.find((item) => item.id === id);
+  if (!entry) return;
+  if (!confirm("이 기록을 삭제할까?")) return;
+  data.entries = data.entries.filter((item) => item.id !== id);
+  data.deleted[id] = new Date().toISOString();
+  data.updatedAt = new Date().toISOString();
+  dirty = true;
+  saveLocal();
+  renderAll();
+
+  if (isConfigured()) {
+    const ok = await pushRemote({ quiet: true });
+    toast(ok ? "삭제하고 동기화했어." : "기기에서 삭제했어. 동기화는 다시 시도할게.");
+    if (ok) {
+      for (const path of entry.photos) deleteRemoteFile(path);
+    }
+  } else {
+    toast("삭제했어.");
+  }
+}
+
+function adjustComposerForKeyboard() {
+  const backdrop = $("#composerBackdrop");
+  if (backdrop.hidden || !window.visualViewport) return;
+  const viewport = window.visualViewport;
+  const keyboardHeight = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+  backdrop.style.paddingBottom = `${keyboardHeight + 8}px`;
+  $("#composer").style.maxHeight = `${Math.max(320, viewport.height - 16)}px`;
+}
+
+function stopVoice() {
+  if (state.recognition && state.listening) state.recognition.stop();
+  state.listening = false;
+  $("#voiceBtn").classList.remove("listening");
+}
+
+function toggleVoice() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    toast("이 브라우저는 음성 인식을 지원하지 않아. 키보드의 마이크를 써줘.");
+    return;
+  }
+  if (state.listening) {
+    stopVoice();
+    return;
+  }
+  const recognition = new Recognition();
+  recognition.lang = "ko-KR";
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  state.recognition = recognition;
+  recognition.onstart = () => {
+    state.listening = true;
+    $("#voiceBtn").classList.add("listening");
+    $("#composerMessage").textContent = "듣는 중…";
+  };
+  recognition.onresult = (event) => {
+    const transcript = [...event.results].map((result) => result[0].transcript).join(" ").trim();
+    if (transcript) {
+      const textarea = $("#entryText");
+      textarea.value = `${textarea.value}${textarea.value ? " " : ""}${transcript}`;
+    }
+  };
+  recognition.onerror = () => toast("음성을 듣지 못했어.");
+  recognition.onend = () => {
+    state.listening = false;
+    $("#voiceBtn").classList.remove("listening");
+    $("#composerMessage").textContent = "";
+    adjustComposerForKeyboard();
+  };
+  recognition.start();
+}
+
+function download(filename, content, type = "application/json") {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportDayMarkdown() {
+  const entries = entriesForDate(state.selectedDate);
+  const lines = [`# ${formatDateTitle(state.selectedDate)}`, ""];
+  for (const entry of entries) {
+    lines.push(`## ${formatTime(entry.datetime)}`, "", entry.text || "", "");
+    if (entry.tags.length) lines.push(entry.tags.map((tag) => `#${tag}`).join(" "), "");
+    for (const path of entry.photos) lines.push(`- 사진: ${path}`);
+    if (entry.photos.length) lines.push("");
+  }
+  download(`diary-${state.selectedDate}.md`, lines.join("\n"), "text/markdown");
+}
+
+function fillSettingsForm() {
+  $("#repoNameInput").value = config.name || "";
+  $("#tokenInput").value = config.token || "";
+  $("#branchInput").value = config.branch || "main";
+  $("#folderInput").value = config.folder || "diary";
+}
+
+function bindEvents() {
+  $$(".bottom-nav button").forEach((button) => {
+    button.addEventListener("click", () => switchView(button.dataset.view));
+  });
+
+  $("#addBtn").addEventListener("click", () => openComposer());
+  $("#syncNowBtn").addEventListener("click", () => syncNow());
+  $("#todayBtn").addEventListener("click", () => {
+    state.selectedDate = dateKey(new Date());
+    state.calendarMonth = startOfMonth(new Date());
+    renderDiary();
+  });
+  $("#prevMonthBtn").addEventListener("click", () => {
+    state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() - 1, 1);
+    state.calendarExpanded = true;
+    renderCalendar();
+  });
+  $("#nextMonthBtn").addEventListener("click", () => {
+    state.calendarMonth = new Date(state.calendarMonth.getFullYear(), state.calendarMonth.getMonth() + 1, 1);
+    state.calendarExpanded = true;
+    renderCalendar();
+  });
+  $("#monthTitleBtn").addEventListener("click", () => {
+    state.calendarExpanded = !state.calendarExpanded;
+    renderCalendar();
+  });
+  $("#toggleCalendarBtn").addEventListener("click", () => {
+    state.calendarExpanded = !state.calendarExpanded;
+    renderCalendar();
+  });
+  $("#calendarGrid").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-date]");
+    if (!button) return;
+    state.selectedDate = button.dataset.date;
+    state.calendarMonth = startOfMonth(parseDateKey(state.selectedDate));
+    renderDiary();
+  });
+  $("#exportDayBtn").addEventListener("click", exportDayMarkdown);
+
+  document.addEventListener("click", (event) => {
+    const tagButton = event.target.closest("[data-tag]");
+    if (tagButton) {
+      state.selectedTag = tagButton.dataset.tag;
+      switchView("tags");
+      renderTags();
+      return;
+    }
+    const actionButton = event.target.closest("[data-action]");
+    if (!actionButton) return;
+    const row = actionButton.closest("[data-entry-id]");
+    const entry = data.entries.find((item) => item.id === row?.dataset.entryId);
+    if (!entry) return;
+    if (actionButton.dataset.action === "edit") openComposer(entry);
+    if (actionButton.dataset.action === "delete") deleteEntry(entry.id);
+  });
+
+  $("#searchInput").addEventListener("input", renderSearch);
+
+  $("#cancelEntryBtn").addEventListener("click", closeComposer);
+  $("#saveEntryBtn").addEventListener("click", saveEntry);
+  $("#nowBtn").addEventListener("click", () => {
+    $("#entryDateTime").value = toLocalInputValue(new Date());
+  });
+  $("#tagFocusBtn").addEventListener("click", () => $("#tagInput").focus());
+  $("#voiceBtn").addEventListener("click", toggleVoice);
+  $("#composerBackdrop").addEventListener("click", (event) => {
+    if (event.target === event.currentTarget) closeComposer();
+  });
+  $("#photoInput").addEventListener("change", (event) => {
+    const files = [...event.target.files];
+    const room = Math.max(0, 10 - state.existingPhotos.length - state.pendingPhotos.length);
+    if (files.length > room) toast(`사진은 기록 하나에 최대 10장까지야. ${room}장만 추가했어.`);
+    for (const file of files.slice(0, room)) {
+      state.pendingPhotos.push({ file, url: URL.createObjectURL(file) });
+    }
+    event.target.value = "";
+    renderPhotoPreview();
+  });
+  $("#photoPreview").addEventListener("click", (event) => {
+    const existing = event.target.closest("[data-remove-existing]");
+    const pending = event.target.closest("[data-remove-pending]");
+    if (existing) state.existingPhotos.splice(Number(existing.dataset.removeExisting), 1);
+    if (pending) {
+      const [removed] = state.pendingPhotos.splice(Number(pending.dataset.removePending), 1);
+      if (removed) URL.revokeObjectURL(removed.url);
+    }
+    if (existing || pending) renderPhotoPreview();
+  });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", adjustComposerForKeyboard);
+    window.visualViewport.addEventListener("scroll", adjustComposerForKeyboard);
+  }
+
+  $("#syncForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    config = {
+      name: $("#repoNameInput").value.trim(),
+      token: $("#tokenInput").value.trim(),
+      branch: $("#branchInput").value.trim() || "main",
+      folder: $("#folderInput").value.trim() || "diary"
+    };
+    if (!/^[^/\s]+\/[^/\s]+$/.test(config.name)) {
+      $("#syncMessage").textContent = "이름은 사용자이름/레포이름 형식으로 입력해줘.";
+      return;
+    }
+    if (!config.token) {
+      $("#syncMessage").textContent = "토큰을 입력해줘.";
+      return;
+    }
+    saveConfig();
+    $("#syncMessage").textContent = "연결 확인 중…";
+    const ok = dirty ? await pushRemote({ quiet: true }) : await pullRemote({ quiet: true });
+    $("#syncMessage").textContent = ok
+      ? "연결됐어. 다른 기기에서도 같은 이름과 토큰을 입력하면 동기화돼."
+      : "연결하지 못했어. 이름, 토큰 권한, 브랜치를 확인해줘.";
+    if (ok) toast("GitHub 동기화가 연결됐어.");
+    updateSyncBadge();
+  });
+
+  $("#disconnectBtn").addEventListener("click", () => {
+    if (!confirm("이 기기에서 토큰을 지울까? 일기 데이터는 지워지지 않아.")) return;
+    config.token = "";
+    saveConfig();
+    fillSettingsForm();
+    $("#syncMessage").textContent = "토큰을 지웠어. 지금은 로컬 모드야.";
+    updateSyncBadge();
+  });
+
+  for (const [id, key] of [["modeSelect", "mode"], ["themeSelect", "theme"], ["fontSelect", "font"]]) {
+    $(`#${id}`).addEventListener("change", async (event) => {
+      data.settings[key] = event.target.value;
+      data.updatedAt = new Date().toISOString();
+      dirty = true;
+      saveLocal();
+      applySettings();
+      updateSyncBadge();
+      if (isConfigured()) pushRemote({ quiet: true });
+    });
+  }
+
+  $("#exportJsonBtn").addEventListener("click", () => {
+    download(`time-diary-backup-${dateKey(new Date())}.json`, JSON.stringify(data, null, 2));
+  });
+  $("#importJsonInput").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      const imported = normalizeData(JSON.parse(await file.text()));
+      data = mergeData(data, imported);
+      dirty = true;
+      saveLocal();
+      applySettings();
+      renderAll();
+      toast("백업을 가져왔어.");
+      if (isConfigured()) pushRemote({ quiet: true });
+    } catch {
+      toast("가져오지 못했어. JSON 파일을 확인해줘.");
+    } finally {
+      event.target.value = "";
+    }
+  });
+
+  window.addEventListener("online", () => syncNow({ quiet: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && isConfigured()) syncNow({ quiet: true });
+  });
+  window.addEventListener("focus", () => {
+    if (isConfigured()) syncNow({ quiet: true });
+  });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applySettings);
+}
+
+async function init() {
+  fillSettingsForm();
+  applySettings();
+  bindEvents();
+  renderAll();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  if (isConfigured()) {
+    await syncNow({ quiet: true });
+    // 다른 기기에서 쓴 기록을 빠르게 가져오되, 화면이 보일 때만 확인한다.
+    setInterval(() => {
+      if (document.visibilityState === "visible" && !state.syncing) syncNow({ quiet: true });
+    }, 20000);
+  }
+}
+
+init();

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7ead2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="시간별 일기">
+  <title>시간별 일기</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div>
+        <p id="todayLabel" class="eyebrow"></p>
+        <h1>시간별 일기</h1>
+      </div>
+      <div class="top-actions">
+        <span id="syncBadge" class="sync-badge">로컬 모드</span>
+        <button id="syncNowBtn" class="icon-btn" type="button" aria-label="지금 동기화" title="지금 동기화">↻</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-diary" class="view active" aria-label="일기">
+        <div class="calendar-card">
+          <div class="calendar-head">
+            <button id="prevMonthBtn" class="small-btn" type="button" aria-label="이전 달">‹</button>
+            <button id="monthTitleBtn" class="month-title" type="button"></button>
+            <button id="nextMonthBtn" class="small-btn" type="button" aria-label="다음 달">›</button>
+            <button id="todayBtn" class="pill-btn" type="button">오늘</button>
+          </div>
+          <div class="weekdays" aria-hidden="true">
+            <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+          </div>
+          <div id="calendarGrid" class="calendar-grid"></div>
+          <button id="toggleCalendarBtn" class="toggle-calendar" type="button">월간 달력 펼치기</button>
+        </div>
+
+        <div class="day-head">
+          <div>
+            <h2 id="selectedDateTitle"></h2>
+            <p id="selectedDateMeta"></p>
+          </div>
+          <button id="exportDayBtn" class="pill-btn" type="button">Markdown</button>
+        </div>
+        <div id="timeline" class="timeline"></div>
+      </section>
+
+      <section id="view-tags" class="view" aria-label="태그">
+        <div class="section-head"><h2>태그</h2><p>태그를 누르면 관련 기록만 보여줘.</p></div>
+        <div id="tagList" class="tag-list"></div>
+        <div id="tagResults" class="timeline"></div>
+      </section>
+
+      <section id="view-media" class="view" aria-label="미디어">
+        <div class="section-head"><h2>미디어</h2><p id="mediaMeta"></p></div>
+        <div id="mediaGrid" class="media-grid"></div>
+      </section>
+
+      <section id="view-search" class="view" aria-label="검색">
+        <div class="section-head"><h2>검색</h2><p>글 내용과 태그에서 찾아줘.</p></div>
+        <input id="searchInput" class="search-input" type="search" placeholder="검색어를 입력해줘" autocomplete="off">
+        <div id="searchResults" class="timeline"></div>
+      </section>
+
+      <section id="view-settings" class="view" aria-label="설정">
+        <div class="section-head"><h2>설정</h2><p>성경앱처럼 이름과 토큰을 이 기기에만 저장해.</p></div>
+
+        <form id="syncForm" class="card form-card">
+          <h3>GitHub 동기화</h3>
+          <label>
+            <span>이름</span>
+            <input id="repoNameInput" type="text" placeholder="예: haedoz/my-diary-data" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <small>비공개 데이터 레포 이름이야. <b>사용자이름/레포이름</b> 형식으로 입력해줘.</small>
+          </label>
+          <label>
+            <span>토큰</span>
+            <input id="tokenInput" type="password" placeholder="GitHub 토큰을 입력해줘" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <small>토큰은 코드나 레포에 저장되지 않고, 이 기기의 브라우저에만 저장돼. 해당 비공개 레포에만 접근할 수 있게 제한한 토큰을 써줘.</small>
+          </label>
+          <div class="two-cols">
+            <label>
+              <span>브랜치</span>
+              <input id="branchInput" type="text" value="main" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </label>
+            <label>
+              <span>폴더</span>
+              <input id="folderInput" type="text" value="diary" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </label>
+          </div>
+          <div class="button-row">
+            <button class="primary-btn" type="submit">저장하고 연결</button>
+            <button id="disconnectBtn" class="danger-btn" type="button">토큰 지우기</button>
+          </div>
+          <p id="syncMessage" class="message" role="status"></p>
+        </form>
+
+        <div class="card form-card">
+          <h3>화면</h3>
+          <label>
+            <span>모드</span>
+            <select id="modeSelect">
+              <option value="system">시스템</option>
+              <option value="light">라이트</option>
+              <option value="dark">다크</option>
+            </select>
+          </label>
+          <label>
+            <span>테마 색상</span>
+            <select id="themeSelect">
+              <option value="yellow">Yellow</option>
+              <option value="blue">Blue</option>
+              <option value="sakura">Sakura</option>
+              <option value="peppermint">Peppermint</option>
+              <option value="lilac">Lilac</option>
+              <option value="peach">Baby Peach</option>
+              <option value="ink">Ink Navy</option>
+              <option value="mustard">Mustard</option>
+            </select>
+          </label>
+          <label>
+            <span>글자 크기</span>
+            <select id="fontSelect">
+              <option value="small">작게</option>
+              <option value="normal">보통</option>
+              <option value="large">크게</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="card form-card">
+          <h3>백업</h3>
+          <div class="button-row">
+            <button id="exportJsonBtn" class="pill-btn" type="button">JSON 내보내기</button>
+            <label class="pill-btn file-label">JSON 가져오기<input id="importJsonInput" type="file" accept="application/json" hidden></label>
+          </div>
+          <p class="message">사진 파일 자체는 비공개 레포에 저장되고, JSON에는 사진 경로가 들어가.</p>
+        </div>
+      </section>
+    </main>
+
+    <button id="addBtn" class="fab" type="button" aria-label="새 기록 쓰기">+</button>
+
+    <nav class="bottom-nav" aria-label="하단 메뉴">
+      <button type="button" data-view="diary" class="active"><span>▭</span>일기</button>
+      <button type="button" data-view="tags"><span>#</span>태그</button>
+      <button type="button" data-view="media"><span>▧</span>미디어</button>
+      <button type="button" data-view="search"><span>⌕</span>검색</button>
+      <button type="button" data-view="settings"><span>⚙</span>설정</button>
+    </nav>
+  </div>
+
+  <div id="composerBackdrop" class="backdrop" hidden>
+    <section id="composer" class="composer" aria-label="기록 작성">
+      <div class="composer-handle"></div>
+      <textarea id="entryText" rows="9" placeholder="지금 무슨 일이 있었나요?"></textarea>
+      <div id="photoPreview" class="photo-preview"></div>
+      <div class="composer-meta">
+        <input id="entryDateTime" type="datetime-local">
+        <button id="nowBtn" class="pill-btn" type="button">지금</button>
+      </div>
+      <input id="tagInput" class="tag-input" type="text" placeholder="#태그를 입력해줘 (예: #공부 #감사)">
+      <div class="composer-toolbar">
+        <label class="tool-btn" title="사진 추가">▧<input id="photoInput" type="file" accept="image/*" multiple hidden></label>
+        <button id="voiceBtn" class="tool-btn" type="button" title="음성 입력">🎙</button>
+        <button id="tagFocusBtn" class="tool-btn" type="button" title="태그 입력">#</button>
+        <span id="composerMessage" class="composer-message"></span>
+        <button id="cancelEntryBtn" class="pill-btn" type="button">취소</button>
+        <button id="saveEntryBtn" class="send-btn" type="button" aria-label="저장">➤</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
