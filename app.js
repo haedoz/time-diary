@@ -535,7 +535,23 @@ function syncErrorMessage(error) {
   return `동기화 실패: ${error.message}`;
 }
 
-async function uploadPhoto(file, entryId, index) {
+async function compressImage(file) {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.size < 700000) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" });
+  } catch { return file; }
+}
+
+async function uploadPhoto(originalFile, entryId, index) {
+  const file = await compressImage(originalFile);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
   const now = new Date();
   const path = `${userFolder()}/photos/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${entryId}-${index}-${uid()}.${ext}`;
@@ -640,8 +656,8 @@ function entriesForDate(key) {
 
 function entryCard(entry, { showDate = false } = {}) {
   const photos = entry.photos.length ? `
-    <div class="photo-grid ${entry.photos.length === 1 ? "one" : ""}">
-      ${entry.photos.map((path) => mediaTag(path)).join("")}
+    <div class="photo-grid count-${Math.min(entry.photos.length, 4)}">
+      ${entry.photos.map((path) => mediaKind(path) === "audio" ? `<div class="entry-audio"><span>🎙 음성 기록</span>${mediaTag(path)}</div>` : mediaTag(path)).join("")}
     </div>` : "";
   const stickers = entry.stickers?.length ? `<div class="entry-stickers">${entry.stickers.map((sticker) => { const [icon, ...rest] = sticker.split(" "); return `<span class="stamp"><span class="stamp-icon">${escapeHtml(icon)}</span><span>${escapeHtml(rest.join(" ") || sticker)}</span></span>`; }).join("")}</div>` : "";
   const tags = entry.tags.length ? `
@@ -1046,10 +1062,8 @@ async function saveEntry() {
       if (!isConfigured()) {
         throw new Error("미디어는 GitHub 연결 후 저장할 수 있어. 설정에서 이름과 토큰을 입력해줘.");
       }
-      for (let i = 0; i < state.pendingPhotos.length; i += 1) {
-        $("#composerMessage").textContent = `미디어 업로드 중 ${i + 1}/${state.pendingPhotos.length}`;
-        uploadedPaths.push(await uploadPhoto(state.pendingPhotos[i].file, id, i + 1));
-      }
+      $("#composerMessage").textContent = `미디어 ${state.pendingPhotos.length}개 업로드 중…`;
+      uploadedPaths = await Promise.all(state.pendingPhotos.map((item, i) => uploadPhoto(item.file, id, i + 1)));
     }
 
     const now = new Date().toISOString();
@@ -1484,7 +1498,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=54", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=55", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

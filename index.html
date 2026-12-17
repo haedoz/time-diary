@@ -22,7 +22,7 @@
       document.documentElement.dataset.mode = settings.mode === "system" || !settings.mode ? (dark ? "dark" : "light") : settings.mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=54">
+  <link rel="stylesheet" href="./styles.css?v=55">
 </head>
 <body>
   <div id="app" class="app">
@@ -199,7 +199,7 @@
           <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>미디어 제외</small></button>
           <label class="list-row file-label"><span>백업에서 복원</span><small>JSON 파일</small><input id="importJsonInput" type="file" accept="application/json" hidden></label>
           <button id="deleteAllBtn" class="list-row danger-row" type="button"><span>모든 기록 지우기</span></button>
-          <p class="message">타임일기 v54</p>
+          <p class="message">타임일기 v55</p>
         </div>
         </div>
       </section>
@@ -237,12 +237,12 @@
         <button id="tagFocusBtn" class="tool-btn" type="button" title="태그 입력">#</button>
         <span id="composerMessage" class="composer-message"></span>
         <button id="cancelEntryBtn" class="pill-btn" type="button">취소</button>
-        <button id="saveEntryBtn" class="send-btn" type="button" aria-label="저장">➤</button>
+        <button id="saveEntryBtn" class="save-btn" type="button">저장</button>
       </div>
     </section>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=54" defer></script>
+  <script src="./app.js?v=55" defer></script>
 </body>
 </html>
