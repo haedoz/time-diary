@@ -3,7 +3,7 @@
   --accent-strong:#b83f4b;
   --accent-soft:#f6c3c8;
   --accent-pale:#f7e8e6;
-  --bg:#f3e4e1;
+  --bg:#f1f4f8;
   --surface:#ffffff;
   --surface-2:color-mix(in srgb,var(--accent) 7%,white);
   --text:#2b2724;
@@ -688,3 +688,6 @@ h1,h2,h3{font-size:calc(1.15em * var(--title-scale,1))}
 .audio-top{font-size:12px}
 .audio-wave{height:16px}
 .audio-seek{height:14px}
+
+html{background:var(--bg)}
+body{overscroll-behavior-y:none}
