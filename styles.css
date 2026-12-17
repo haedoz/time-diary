@@ -494,3 +494,27 @@ html[data-mode="dark"] .topbar-title{color:#bcd7f2}
 
 .device-main{display:block}
 .device-main small{display:block;margin-top:2px}
+
+/* composer fits above keyboard; stamp stickers */
+.composer{display:flex;flex-direction:column;overflow:hidden}
+.composer textarea{flex:1 1 auto;min-height:0;max-height:none;resize:none}
+.composer-handle,.photo-preview,.composer-meta,.tag-input,.composer-toolbar{flex:0 0 auto}
+.photo-preview{max-height:92px;overflow:auto}
+.entry-stickers{gap:10px}
+.stamp{width:74px;height:74px;border:3px solid #e53935;border-radius:50%;background:rgba(255,255,255,.72);color:#e53935;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;font-size:11px;font-weight:900;line-height:1.05;transform:rotate(-4deg);box-shadow:inset 0 0 0 2px rgba(229,57,53,.16);padding:5px;text-align:center}
+.stamp:nth-child(even){transform:rotate(3deg)}
+.stamp-icon{font-size:23px;line-height:1}
+.sticker-sheet{height:auto;max-height:calc(100dvh - 20px);overflow:auto}
+.sticker-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sticker-picker{display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;gap:14px 8px;background:transparent;padding:4px}
+.sticker-selected{justify-content:center;margin-bottom:14px}
+@media(max-width:560px){
+  .composer{padding:10px 12px 12px}
+  .composer-meta{margin-top:8px}
+  .composer-meta input,.tag-input{padding:8px 11px}
+  .composer-toolbar{margin-top:9px;padding-top:9px;gap:6px}
+  .tool-btn{width:40px;height:40px;flex:0 0 auto}
+  #cancelEntryBtn{white-space:nowrap;padding-inline:12px}
+  .send-btn{width:46px;height:46px;flex:0 0 auto}
+  .stamp{width:68px;height:68px}
+}

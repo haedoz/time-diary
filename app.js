@@ -24,7 +24,7 @@ const THEMES = [
   ["slate-blue", "Slate Blue", "#728aa5"], ["new-york", "New York", "#e45d68"]
 ];
 
-const STICKERS = ["참잘했어요 🐱","최고예요 ⭐","뿌듯해요 💗","수고했어요 🍀","잘하고있어요 🐢","행복해요 🌸","감사해요 🙏","힘내요 💪","쉬어가요 ☕","설레요 ✨","웃겨요 😆","사랑해요 🫶"];
+const STICKERS = [["⭐","참잘했어요"],["🐱","최고예요"],["💗","뿌듯해요"],["🍀","수고했어요"],["🐢","잘하고있어요"],["🌸","행복해요"],["🙏","감사해요"],["💪","힘내요"],["☕","쉬어가요"],["✨","설레요"],["😆","웃겨요"],["🫶","사랑해요"]];
 const state = {
   view: "diary",
   grassYear: new Date().getFullYear(),
@@ -35,6 +35,7 @@ const state = {
   pendingPhotos: [],
   existingPhotos: [],
   stickers: [],
+  stickerEntryId: null,
   selectedTag: "",
   syncing: false,
   lastSyncAt: null,
@@ -625,7 +626,7 @@ function entryCard(entry, { showDate = false } = {}) {
     <div class="photo-grid ${entry.photos.length === 1 ? "one" : ""}">
       ${entry.photos.map((path) => mediaTag(path)).join("")}
     </div>` : "";
-  const stickers = entry.stickers?.length ? `<div class="entry-stickers">${entry.stickers.map((sticker) => `<span class="sticker">${escapeHtml(sticker)}</span>`).join("")}</div>` : "";
+  const stickers = entry.stickers?.length ? `<div class="entry-stickers">${entry.stickers.map((sticker) => { const [icon, ...rest] = sticker.split(" "); return `<span class="stamp"><span class="stamp-icon">${escapeHtml(icon)}</span><span>${escapeHtml(rest.join(" ") || sticker)}</span></span>`; }).join("")}</div>` : "";
   const tags = entry.tags.length ? `
     <div class="entry-tags">${entry.tags.map((tag) => `<button class="tag-chip" type="button" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)}</button>`).join("")}</div>` : "";
   const dateObj = new Date(entry.datetime);
@@ -641,6 +642,7 @@ function entryCard(entry, { showDate = false } = {}) {
         ${tags}
         ${showDate ? `<div class="entry-date">${dateText}</div>` : ""}
         <div class="entry-actions">
+          <button type="button" data-action="sticker">☺ 스티커</button>
           <button type="button" data-action="edit">수정</button>
           <button type="button" data-action="delete">삭제</button>
         </div>
@@ -941,8 +943,6 @@ function openComposer(entry = null) {
   $("#tagInput").value = entry?.tags?.length ? entry.tags.map((tag) => `#${tag}`).join(" ") : "";
   $("#composerMessage").textContent = entry ? "기록 수정 중" : "";
   renderPhotoPreview();
-  renderStickers();
-  $("#stickerPicker").hidden = true;
   $("#composerBackdrop").hidden = false;
   adjustComposerForKeyboard();
   setTimeout(() => $("#entryText").focus({ preventScroll: true }), 60);
@@ -973,8 +973,24 @@ function renderPhotoPreview() {
 }
 
 function renderStickers() {
-  $("#stickerSelected").innerHTML = state.stickers.map((sticker, index) => `<button class="sticker" type="button" data-remove-sticker="${index}" title="떼기">${escapeHtml(sticker)} ×</button>`).join("");
-  $("#stickerPicker").innerHTML = STICKERS.map((sticker) => `<button class="sticker" type="button" data-add-sticker="${escapeHtml(sticker)}">${escapeHtml(sticker)}</button>`).join("");
+  $("#stickerSelected").innerHTML = state.stickers.map((sticker, index) => {
+    const [icon, ...rest] = sticker.split(" ");
+    return `<button class="stamp" type="button" data-remove-sticker="${index}" title="떼기"><span class="stamp-icon">${escapeHtml(icon)}</span><span>${escapeHtml(rest.join(" "))}</span></button>`;
+  }).join("");
+  $("#stickerPicker").innerHTML = STICKERS.map(([icon, label]) => `<button class="stamp" type="button" data-add-sticker="${icon} ${label}"><span class="stamp-icon">${icon}</span><span>${label}</span></button>`).join("");
+}
+
+async function saveStickers() {
+  const entry = data.entries.find((item) => item.id === state.stickerEntryId);
+  if (!entry) return;
+  entry.stickers = [...state.stickers];
+  entry.updatedAt = new Date().toISOString();
+  data.updatedAt = entry.updatedAt;
+  dirty = true;
+  saveLocal();
+  renderAll();
+  renderStickers();
+  if (isConfigured()) await pushRemote({ quiet: true });
 }
 
 function parseTags(value) {
@@ -1089,7 +1105,9 @@ function adjustComposerForKeyboard() {
   const viewport = window.visualViewport;
   const keyboardHeight = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
   backdrop.style.paddingBottom = `${keyboardHeight + 8}px`;
-  $("#composer").style.maxHeight = `${Math.max(320, viewport.height - 16)}px`;
+  const composer = $("#composer");
+  composer.style.height = `${Math.max(300, viewport.height - 16)}px`;
+  composer.style.maxHeight = `${Math.max(300, viewport.height - 16)}px`;
 }
 
 function stopVoice() {
@@ -1251,6 +1269,12 @@ function bindEvents() {
     const row = actionButton.closest("[data-entry-id]");
     const entry = data.entries.find((item) => item.id === row?.dataset.entryId);
     if (!entry) return;
+    if (actionButton.dataset.action === "sticker") {
+      state.stickerEntryId = entry.id;
+      state.stickers = [...(entry.stickers || [])];
+      renderStickers();
+      $("#stickerBackdrop").hidden = false;
+    }
     if (actionButton.dataset.action === "edit") openComposer(entry);
     if (actionButton.dataset.action === "delete") deleteEntry(entry.id);
   });
@@ -1264,24 +1288,23 @@ function bindEvents() {
   });
   $("#tagFocusBtn").addEventListener("click", () => $("#tagInput").focus());
   $("#voiceBtn").addEventListener("click", toggleVoice);
-  $("#stickerBtn").addEventListener("click", () => {
-    const picker = $("#stickerPicker");
-    picker.hidden = !picker.hidden;
-    renderStickers();
-  });
   $("#stickerPicker").addEventListener("click", (event) => {
     const button = event.target.closest("[data-add-sticker]");
     if (!button) return;
     if (state.stickers.length >= 12) { toast("스티커는 기록 하나에 최대 12개까지야."); return; }
     state.stickers.push(button.dataset.addSticker);
-    renderStickers();
+    saveStickers();
+  });
+  $("#stickerCloseBtn").addEventListener("click", () => { $("#stickerBackdrop").hidden = true; });
+  $("#stickerBackdrop").addEventListener("click", (event) => {
+    if (event.target === event.currentTarget) $("#stickerBackdrop").hidden = true;
   });
   $("#stickerSelected").addEventListener("click", (event) => {
     const button = event.target.closest("[data-remove-sticker]");
     if (!button) return;
     if (!confirm("이 스티커를 뗄까?")) return;
     state.stickers.splice(Number(button.dataset.removeSticker), 1);
-    renderStickers();
+    saveStickers();
   });
   let recorder = null;
   let recordChunks = [];
@@ -1472,7 +1495,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=46", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=47", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
