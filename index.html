@@ -23,7 +23,7 @@
     } catch {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;600;800&family=Noto+Serif+KR:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=79">
+  <link rel="stylesheet" href="./styles.css?v=80">
 </head>
 <body>
   <div id="app" class="app">
@@ -215,7 +215,7 @@
           <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>미디어 제외</small></button>
           <label class="list-row file-label"><span>백업에서 복원</span><small>JSON 파일</small><input id="importJsonInput" type="file" accept="application/json" hidden></label>
           <button id="deleteAllBtn" class="list-row danger-row" type="button"><span>모든 기록 지우기</span></button>
-          <button id="forceUpdateBtn" class="wide-btn" type="button">새 버전 강제 적용</button><p class="message">타임일기 v79</p>
+          <button id="forceUpdateBtn" class="wide-btn" type="button">새 버전 강제 적용</button><p class="message">타임일기 v80</p>
         </div>
         </div>
       </section>
@@ -254,7 +254,7 @@
         <button id="deleteEntryBtn" class="tool-btn danger-tool" type="button" title="삭제" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
         <span id="composerMessage" class="composer-message"></span>
         <button id="cancelEntryBtn" class="pill-btn" type="button">취소</button>
-        <button id="saveEntryBtn" class="save-btn" type="button">저장</button>
+        <button id="saveEntryBtn" class="save-btn" type="button" aria-label="저장">➤</button>
       </div>
     </section>
   </div>
@@ -285,6 +285,6 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=79" defer></script>
+  <script src="./app.js?v=80" defer></script>
 </body>
 </html>
