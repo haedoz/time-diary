@@ -915,3 +915,34 @@ html,body,.app,main,.view{background:#ececec !important}
 .primary-btn{background:var(--accent-soft);color:#222;border-radius:999px}
 
 .settings-title{font-size:34px;font-weight:700;margin:8px 4px 18px}
+
+/* unified reference design */
+.bottom-nav{background:#fff !important;border-top:1px solid #e5e5e5;box-shadow:none}
+.bottom-nav button{color:#555;background:transparent}
+.bottom-nav button.active{background:var(--accent-soft) !important;color:#222;border-radius:999px}
+.bottom-nav svg{width:26px;height:26px;stroke-width:1.7}
+#view-stats{background:#ececec !important;padding:calc(env(safe-area-inset-top) + 14px) 16px 30px}
+#view-stats .card{background:#fff !important;border-radius:26px !important;border:0 !important;box-shadow:none !important}
+
+/* composer exact reference size/order */
+.composer{display:flex;flex-direction:column;height:auto !important;max-height:62dvh}
+.photo-preview{order:1}#entryText{order:2;min-height:64px !important;height:88px;flex:none}
+.composer-meta{order:3;margin:10px 0 4px}.tag-input{order:4}.composer-toolbar{order:5;margin-top:8px}
+.save-btn{width:48px;height:48px}
+.day-btn.selected{background:var(--accent-soft) !important;border:0 !important;color:#222 !important}
+.calendar-card{background:#fff !important}
+
+/* final exact reference override */
+body{background:#ececec !important;color:#222}
+.calendar-card{background:#fff !important;border-radius:0 !important;box-shadow:none !important}
+.calendar-head h2{font-size:20px;font-weight:400}
+.weekdays{font-size:15px}.day-btn{font-size:18px;font-weight:400}
+.day-btn.selected{background:var(--accent-soft) !important}
+#timeline{background:#ececec;padding:16px 14px 120px}
+.entry-card{background:#fff !important;border-radius:14px !important;box-shadow:none !important;border:0 !important;padding:16px}
+.time-chip{background:#fff !important;color:#222;border-radius:8px;font-size:13px;padding:5px 7px}
+.bottom-nav{background:#fff !important;height:calc(64px + env(safe-area-inset-bottom))}
+#addBtn{background:var(--accent-soft) !important;color:#222;width:64px;height:64px;box-shadow:none}
+.composer{border-radius:24px !important;padding:20px !important}
+#entryDateTime{font-size:15px;color:#777}
+.tool-btn svg{width:26px;height:26px}
