@@ -398,3 +398,5 @@ main>.view,#view-diary,#view-settings,#view-stats{padding-left:0;padding-right:0
 .backdrop{padding-left:12px;padding-right:12px}
 .composer{width:min(588px,100%);padding-left:14px;padding-right:14px}
 .composer textarea,.composer-meta,.tag-input,.composer-toolbar{width:100%;box-sizing:border-box}
+
+.topbar-logo{width:168px;height:40px}
