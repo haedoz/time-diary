@@ -724,3 +724,13 @@ html[data-mode="dark"] .topbar,html[data-mode="dark"] .sheet-head,html[data-mode
   border-color:rgba(255,255,255,.14);
   box-shadow:0 14px 36px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12);
 }
+
+/* explicit visible patterns above page background */
+body::before{z-index:0}
+html[data-pattern="grid"] body::before{
+  background-image:linear-gradient(color-mix(in srgb,var(--accent) 28%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent) 28%,transparent) 1px,transparent 1px);
+  background-size:34px 34px;
+}
+html[data-pattern="dots"] body::before{background-image:radial-gradient(color-mix(in srgb,var(--accent) 42%,transparent) 1.6px,transparent 1.7px);background-size:24px 24px}
+.app-shell{position:relative;z-index:1}
+.app{position:relative;z-index:1}
