@@ -172,20 +172,50 @@ function updateSyncBadge() {
 }
 
 function isConfigured() {
-  return Boolean(config.name && config.token && /^[^/\s]+\/[^/\s]+$/.test(config.name.trim()));
+  return Boolean(config.name && config.token);
 }
 
 function repoParts() {
-  const [owner, repo] = config.name.trim().split("/");
+  const fullName = config.repoFullName || (config.name.includes("/") ? config.name.trim() : "");
+  const [owner, repo] = fullName.split("/");
   return { owner, repo };
+}
+
+async function ensureRepo() {
+  if (repoParts().owner && repoParts().repo) return;
+  const response = await fetch("https://api.github.com/user/repos?visibility=private&affiliation=owner&per_page=100", {
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${config.token.trim()}`,
+      "X-GitHub-Api-Version": "2022-11-28"
+    },
+    cache: "no-store"
+  });
+  if (!response.ok) throw new Error(`GitHub 레포 확인 실패 (${response.status})`);
+  const repos = await response.json();
+  let candidates = Array.isArray(repos) ? repos.filter((repo) => repo.private) : [];
+  if (candidates.length > 1) {
+    const named = candidates.filter((repo) => /diary|time-diary|data/i.test(repo.name));
+    if (named.length === 1) candidates = named;
+  }
+  if (candidates.length !== 1) {
+    throw new Error("토큰을 일기 데이터 비공개 레포 하나에만 허용해줘.");
+  }
+  config.repoFullName = candidates[0].full_name;
+  config.branch = candidates[0].default_branch || config.branch || "main";
+  saveConfig();
 }
 
 function cleanFolder() {
   return (config.folder || "diary").trim().replace(/^\/+|\/+$/g, "") || "diary";
 }
 
+function userFolder() {
+  return config.name.includes("/") ? cleanFolder() : `${cleanFolder()}/${config.name.trim()}`;
+}
+
 function dataPath() {
-  return `${cleanFolder()}/diary.json`;
+  return `${userFolder()}/diary.json`;
 }
 
 function encodePath(path) {
@@ -223,6 +253,7 @@ function base64ToBlob(base64, type = "application/octet-stream") {
 }
 
 async function githubRequest(path, options = {}) {
+  await ensureRepo();
   const { owner, repo } = repoParts();
   const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodePath(path)}${options.query || ""}`;
   const response = await fetch(url, {
@@ -252,6 +283,7 @@ async function githubRequest(path, options = {}) {
 }
 
 async function fetchBlobBase64(sha) {
+  await ensureRepo();
   const { owner, repo } = repoParts();
   const response = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs/${encodeURIComponent(sha)}`, {
     headers: {
@@ -403,7 +435,7 @@ function currentDeviceInfo() {
 }
 
 function devicesPath() {
-  return `${cleanFolder()}/devices.json`;
+  return `${userFolder()}/devices.json`;
 }
 
 async function fetchDevices() {
@@ -502,7 +534,7 @@ function syncErrorMessage(error) {
 async function uploadPhoto(file, entryId, index) {
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
   const now = new Date();
-  const path = `${cleanFolder()}/photos/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${entryId}-${index}-${uid()}.${ext}`;
+  const path = `${userFolder()}/photos/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}/${entryId}-${index}-${uid()}.${ext}`;
   const content = arrayBufferToBase64(await file.arrayBuffer());
   await githubRequest(path, {
     method: "PUT",
@@ -1242,10 +1274,11 @@ function bindEvents() {
       branch: config.branch || "main",
       folder: config.folder || "diary"
     };
-    if (!/^[^/\s]+\/[^/\s]+$/.test(config.name)) {
-      $("#syncMessage").textContent = "이름은 사용자이름/레포이름 형식으로 입력해줘.";
+    if (!config.name || /\s/.test(config.name)) {
+      $("#syncMessage").textContent = "사용할 이름을 공백 없이 입력해줘.";
       return;
     }
+    if (!config.name.includes("/")) delete config.repoFullName;
     if (!config.token) {
       $("#syncMessage").textContent = "토큰을 입력해줘.";
       return;
@@ -1256,7 +1289,7 @@ function bindEvents() {
     const ok = dirty ? await pushRemote({ quiet: true }) : await pullRemote({ quiet: true });
     $("#syncMessage").textContent = ok
       ? "연결됐어. 다른 기기에서도 같은 이름과 토큰을 입력하면 동기화돼."
-      : "연결하지 못했어. 이름, 토큰 권한, 브랜치를 확인해줘.";
+      : "연결하지 못했어. 이름과 토큰 권한을 확인해줘. 토큰은 일기 데이터 비공개 레포 하나에만 허용돼 있어야 해.";
     if (ok) { toast("GitHub 동기화가 연결됐어."); refreshDevices({ force: true }); }
     updateSyncBadge();
   });
@@ -1354,7 +1387,7 @@ async function init() {
       refreshing = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register("./sw.js?v=32", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=33", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

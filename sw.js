@@ -1,14 +1,14 @@
-const CACHE_NAME = "time-diary-v32";
+const CACHE_NAME = "time-diary-v33";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=32",
-  "./app.js?v=32",
+  "./styles.css?v=33",
+  "./app.js?v=33",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-180.png",
   "./icon-512.png",
-  "./logo.svg?v=32"
+  "./logo.svg?v=33"
 ];
 
 self.addEventListener("install", (event) => {
