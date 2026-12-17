@@ -58,15 +58,22 @@ function normalizeData(input) {
     updatedAt: new Date().toISOString(),
     entries: [],
     deleted: {},
-    settings: { mode: "system", theme: "new-york", font: "small", pattern: "grid" }
+    settings: { mode: "system", theme: "new-york", font: "small", pattern: "grid", designVersion: 2 }
   };
   if (!input || typeof input !== "object") return base;
+  const settings = { ...base.settings, ...(input.settings || {}) };
+  if (!settings.designVersion || settings.designVersion < 2) {
+    settings.theme = "new-york";
+    settings.font = "small";
+    settings.pattern = "grid";
+    settings.designVersion = 2;
+  }
   return {
     ...base,
     ...input,
     entries: Array.isArray(input.entries) ? input.entries.map(normalizeEntry).filter(Boolean) : [],
     deleted: input.deleted && typeof input.deleted === "object" ? input.deleted : {},
-    settings: { ...base.settings, ...(input.settings || {}) }
+    settings
   };
 }
 
