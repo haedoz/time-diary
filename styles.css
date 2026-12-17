@@ -946,3 +946,12 @@ body{background:#ececec !important;color:#222}
 .composer{border-radius:24px !important;padding:20px !important}
 #entryDateTime{font-size:15px;color:#777}
 .tool-btn svg{width:26px;height:26px}
+
+/* settings rows like reference: icon/label left, control right, one line */
+.setting-row{flex-direction:row !important;justify-content:space-between !important;align-items:center !important;text-align:left;gap:12px;padding:10px 0}
+.setting-row>span{font-size:17px;text-align:left}
+.segmented{background:#f1f1f1;border-radius:999px;padding:3px;box-shadow:none}
+.segmented button{font-size:13px;padding:6px 10px;border-radius:999px}
+.segmented button.active{background:var(--accent-soft);color:#222}
+.font-upload{font-size:14px;padding:7px 12px}
+.settings-card{border-radius:30px !important;padding:14px 22px !important}
