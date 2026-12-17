@@ -66,15 +66,13 @@ function normalizeData(input) {
     updatedAt: new Date().toISOString(),
     entries: [],
     deleted: {},
-    settings: { mode: "system", theme: "new-york", font: "small", fontFamily: "sans", pattern: "grid", designVersion: 2 }
+    settings: { mode: "system", theme: "snow", font: "small", fontFamily: "sans", pattern: "grid", designVersion: 3 }
   };
   if (!input || typeof input !== "object") return base;
   const settings = { ...base.settings, ...(input.settings || {}) };
-  if (!settings.designVersion || settings.designVersion < 2) {
-    settings.theme = "new-york";
-    settings.font = "small";
-    settings.pattern = "grid";
-    settings.designVersion = 2;
+  if (!settings.designVersion || settings.designVersion < 3) {
+    if (!settings.theme || settings.theme === "new-york") settings.theme = "snow";
+    settings.designVersion = 3;
   }
   return {
     ...base,
@@ -798,7 +796,7 @@ function renderSearch() {
 }
 
 function renderThemeGrid() {
-  const current = data.settings.theme || "new-york";
+  const current = data.settings.theme || "snow";
   $("#themeGrid").innerHTML = THEMES.map(([value, label, color]) => `
     <button class="theme-btn ${current === value ? "active" : ""}" type="button" data-theme-value="${value}">
       <span class="theme-swatch" style="--swatch:${color}"></span><span>${label}</span>
@@ -945,7 +943,7 @@ function applySettings() {
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const mode = settings.mode === "system" ? (prefersDark ? "dark" : "light") : settings.mode;
   document.documentElement.dataset.mode = mode;
-  document.documentElement.dataset.theme = settings.theme || "new-york";
+  document.documentElement.dataset.theme = settings.theme || "snow";
   document.documentElement.dataset.font = settings.font || "small";
   document.documentElement.dataset.fontfamily = settings.fontFamily || "sans";
   document.documentElement.dataset.titlefont = settings.titleFont || "normal";
@@ -1621,7 +1619,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=72", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=73", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }
