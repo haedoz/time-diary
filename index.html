@@ -2,7 +2,7 @@
 <html lang="ko" data-theme="snow" data-pattern="grid">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#f1f4f8">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -22,7 +22,8 @@
       document.documentElement.dataset.mode = settings.mode === "system" || !settings.mode ? (dark ? "dark" : "light") : settings.mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=55">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;600;800&family=Noto+Serif+KR:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=58">
 </head>
 <body>
   <div id="app" class="app">
@@ -150,6 +151,15 @@
             </div>
           </div>
           <div class="setting-row">
+            <span>폰트</span>
+            <div class="segmented font-segmented">
+              <button type="button" data-setting="fontFamily" data-value="sans">기본</button>
+              <button type="button" data-setting="fontFamily" data-value="serif">명조</button>
+              <button type="button" data-setting="fontFamily" data-value="rounded">둥근</button>
+              <button type="button" data-setting="fontFamily" data-value="hand">손글씨</button>
+            </div>
+          </div>
+          <div class="setting-row">
             <span>배경 패턴</span>
             <div class="segmented" data-setting-group="pattern">
               <button type="button" data-setting="pattern" data-value="none">없음</button>
@@ -199,7 +209,7 @@
           <button id="exportJsonBtn" class="list-row" type="button"><span>백업 파일 저장</span><small>미디어 제외</small></button>
           <label class="list-row file-label"><span>백업에서 복원</span><small>JSON 파일</small><input id="importJsonInput" type="file" accept="application/json" hidden></label>
           <button id="deleteAllBtn" class="list-row danger-row" type="button"><span>모든 기록 지우기</span></button>
-          <p class="message">타임일기 v55</p>
+          <p class="message">타임일기 v58</p>
         </div>
         </div>
       </section>
@@ -242,7 +252,21 @@
     </section>
   </div>
 
+  <div id="recorderBackdrop" class="recorder-backdrop" hidden>
+    <section class="recorder-sheet" aria-label="음성 녹음">
+      <div class="recorder-handle"></div>
+      <button id="recorderClose" class="recorder-close" type="button" aria-label="닫기">×</button>
+      <p id="recorderTime" class="recorder-time">0:00</p>
+      <div id="recorderWave" class="recorder-wave"></div>
+      <p id="recorderLabel" class="recorder-label">오디오 녹음 시작</p>
+      <button id="recorderToggle" class="recorder-toggle" type="button" aria-label="녹음 시작"><span></span></button>
+    </section>
+  </div>
+  <div id="lightbox" class="lightbox" hidden>
+    <button id="lightboxClose" type="button" aria-label="닫기">×</button>
+    <div id="lightboxStage" class="lightbox-stage"></div>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=55" defer></script>
+  <script src="./app.js?v=58" defer></script>
 </body>
 </html>

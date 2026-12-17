@@ -66,7 +66,7 @@ function normalizeData(input) {
     updatedAt: new Date().toISOString(),
     entries: [],
     deleted: {},
-    settings: { mode: "system", theme: "new-york", font: "small", pattern: "grid", designVersion: 2 }
+    settings: { mode: "system", theme: "new-york", font: "small", fontFamily: "sans", pattern: "grid", designVersion: 2 }
   };
   if (!input || typeof input !== "object") return base;
   const settings = { ...base.settings, ...(input.settings || {}) };
@@ -637,6 +637,7 @@ async function hydratePhotos(root = document) {
       const url = await photoUrl(item.dataset.photoPath);
       if (url) {
         item.src = url;
+        if (item.tagName === "AUDIO") item.addEventListener("loadedmetadata", () => { const label=item.closest(".entry-audio")?.querySelector(".audio-time"); if(label && Number.isFinite(item.duration)) label.textContent=`${Math.floor(item.duration/60)}:${String(Math.floor(item.duration%60)).padStart(2,"0")}`; }, { once: true });
         if (item.tagName === "VIDEO") item.addEventListener("loadedmetadata", () => { try { item.currentTime = Math.min(0.1, item.duration || 0.1); } catch {} }, { once: true });
       }
       else if (item.tagName === "IMG") item.alt = "미디어를 불러오지 못했어";
@@ -657,7 +658,7 @@ function entriesForDate(key) {
 function entryCard(entry, { showDate = false } = {}) {
   const photos = entry.photos.length ? `
     <div class="photo-grid count-${Math.min(entry.photos.length, 4)}">
-      ${entry.photos.map((path) => mediaKind(path) === "audio" ? `<div class="entry-audio"><span>🎙 음성 기록</span>${mediaTag(path)}</div>` : mediaTag(path)).join("")}
+      ${entry.photos.map((path) => mediaKind(path) === "audio" ? `<div class="entry-audio"><button type="button" class="audio-play" aria-label="음성 재생">▶</button><div class="audio-main"><div class="audio-meta"><span class="audio-time">0:00</span><span>🎙 음성 기록</span></div><div class="audio-wave">${Array.from({length:56},(_,i)=>`<i style="height:${4+Math.abs(Math.sin(i*1.7))*18}px"></i>`).join("")}</div><input class="audio-seek" type="range" min="0" max="100" value="0" aria-label="음성 위치"></div>${mediaTag(path)}</div>` : mediaTag(path)).join("")}
     </div>` : "";
   const stickers = entry.stickers?.length ? `<div class="entry-stickers">${entry.stickers.map((sticker) => { const [icon, ...rest] = sticker.split(" "); return `<span class="stamp"><span class="stamp-icon">${escapeHtml(icon)}</span><span>${escapeHtml(rest.join(" ") || sticker)}</span></span>`; }).join("")}</div>` : "";
   const tags = entry.tags.length ? `
@@ -919,6 +920,7 @@ function applySettings() {
   document.documentElement.dataset.mode = mode;
   document.documentElement.dataset.theme = settings.theme || "new-york";
   document.documentElement.dataset.font = settings.font || "small";
+  document.documentElement.dataset.fontfamily = settings.fontFamily || "sans";
   document.documentElement.dataset.pattern = settings.pattern || "grid";
   $$("[data-setting]").forEach((button) => {
     button.classList.toggle("active", settings[button.dataset.setting] === button.dataset.value);
@@ -1228,7 +1230,51 @@ function exportAllMarkdown() {
   download(`time-diary-${dateKey(new Date())}.md`, lines.join("\n"), "text/markdown");
 }
 
+function setupLightboxZoom(el) {
+  if (!el) return;
+  let scale = 1, startDist = 0, startScale = 1, tx = 0, ty = 0, startX = 0, startY = 0, dragging = false;
+  const pointers = new Map();
+  const apply = () => { el.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; };
+  el.addEventListener("pointerdown", (e) => { pointers.set(e.pointerId, e); el.setPointerCapture(e.pointerId); if (pointers.size === 2) { const pts=[...pointers.values()]; startDist=Math.hypot(pts[0].clientX-pts[1].clientX, pts[0].clientY-pts[1].clientY); startScale=scale; } else { dragging=true; startX=e.clientX-tx; startY=e.clientY-ty; } });
+  el.addEventListener("pointermove", (e) => { if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, e); if (pointers.size === 2) { const pts=[...pointers.values()]; const dist=Math.hypot(pts[0].clientX-pts[1].clientX, pts[0].clientY-pts[1].clientY); scale=Math.min(5, Math.max(1, startScale * dist / Math.max(startDist,1))); if (scale===1){tx=0;ty=0;} apply(); } else if (dragging && scale > 1) { tx=e.clientX-startX; ty=e.clientY-startY; apply(); } });
+  const end = (e) => { pointers.delete(e.pointerId); dragging=false; if (scale <= 1.02) { scale=1; tx=0; ty=0; apply(); } };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("dblclick", () => { scale = scale > 1 ? 1 : 2.2; tx=0; ty=0; apply(); });
+}
+
 function bindEvents() {
+  document.addEventListener("gesturestart", (event) => { if ($("#lightbox").hidden) event.preventDefault(); });
+  $("#lightboxClose").addEventListener("click", () => { $("#lightbox").hidden = true; $("#lightboxStage").innerHTML = ""; });
+  $("#lightbox").addEventListener("click", (event) => { if (event.target.id === "lightbox") { event.currentTarget.hidden = true; $("#lightboxStage").innerHTML = ""; } });
+  document.addEventListener("input", (event) => {
+    if (!event.target.classList.contains("audio-seek")) return;
+    const audio = event.target.closest(".entry-audio")?.querySelector("audio");
+    if (audio?.duration) audio.currentTime = audio.duration * Number(event.target.value) / 100;
+  });
+  document.addEventListener("click", (event) => {
+    const media = event.target.closest(".photo-grid img, .photo-grid video, .media-grid img, .media-grid video");
+    if (media?.src) {
+      const stage = $("#lightboxStage");
+      stage.innerHTML = media.tagName === "VIDEO" ? `<video src="${media.src}" controls playsinline autoplay></video>` : `<img src="${media.src}" alt="확대 사진">`;
+      $("#lightbox").hidden = false;
+      setupLightboxZoom(stage.firstElementChild);
+      return;
+    }
+    const play = event.target.closest(".audio-play");
+    if (!play) return;
+    const audio = play.closest(".entry-audio")?.querySelector("audio");
+    if (!audio) return;
+    if (audio.paused) { audio.play(); play.textContent = "❚❚"; }
+    else { audio.pause(); play.textContent = "▶"; }
+    audio.onended = () => { play.textContent = "▶"; };
+    audio.ontimeupdate = () => {
+      const bars = [...play.closest(".entry-audio").querySelectorAll(".audio-wave i")];
+      const ratio = audio.duration ? audio.currentTime / audio.duration : 0;
+      bars.forEach((bar, i) => bar.classList.toggle("played", i / bars.length <= ratio));
+      const seek = play.closest(".entry-audio").querySelector(".audio-seek");
+      if (seek && document.activeElement !== seek) seek.value = Math.round(ratio * 100);
+    };
+  });
   $$(".bottom-nav button").forEach((button) => {
     button.addEventListener("click", () => switchView(button.dataset.view));
   });
@@ -1314,7 +1360,12 @@ function bindEvents() {
   $("#tagFocusBtn").addEventListener("click", () => $("#tagInput").focus());
     let recorder = null;
   let recordChunks = [];
-  $("#recordBtn").addEventListener("click", async () => {
+  $("#recorderWave").innerHTML = Array.from({length:56},(_,i)=>`<i style="height:${5+Math.abs(Math.sin(i*1.35))*34}px"></i>`).join("");
+  $("#recordBtn").addEventListener("click", () => { $("#recorderBackdrop").hidden = false; });
+  $("#recorderClose").addEventListener("click", () => { if (recorder?.state === "recording") recorder.stop(); $("#recorderBackdrop").hidden = true; });
+  $("#recorderBackdrop").addEventListener("click", (event) => { if (event.target === event.currentTarget && recorder?.state !== "recording") event.currentTarget.hidden = true; });
+  let recordStarted = 0, recordTimer = null;
+  $("#recorderToggle").addEventListener("click", async () => {
     if (recorder && recorder.state === "recording") { recorder.stop(); return; }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       toast("이 브라우저에서는 직접 녹음이 안 돼. 음성 파일을 첨부해줘.");
@@ -1329,6 +1380,10 @@ function bindEvents() {
       recorder.addEventListener("stop", () => {
         stream.getTracks().forEach((track) => track.stop());
         $("#recordBtn").classList.remove("listening");
+        $("#recorderToggle").classList.remove("recording");
+        $("#recorderLabel").textContent = "오디오 녹음 시작";
+        clearInterval(recordTimer);
+        $("#recorderBackdrop").hidden = true;
         $("#composerMessage").textContent = "";
         const type = recorder.mimeType || "audio/mp4";
         const ext = type.includes("webm") ? "webm" : type.includes("ogg") ? "ogg" : "m4a";
@@ -1339,8 +1394,14 @@ function bindEvents() {
         toast("음성 기록을 첨부했어.");
       });
       recorder.start();
+      recordStarted = Date.now();
+      $("#recorderTime").textContent = "0:00";
+      clearInterval(recordTimer);
+      recordTimer = setInterval(() => { const sec=Math.floor((Date.now()-recordStarted)/1000); $("#recorderTime").textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}`; }, 250);
       $("#recordBtn").classList.add("listening");
-      $("#composerMessage").textContent = "녹음 중… 다시 누르면 멈춰.";
+      $("#recorderToggle").classList.add("recording");
+      $("#recorderLabel").textContent = "녹음 중… 다시 누르면 멈춰";
+      $("#composerMessage").textContent = "녹음 중…";
     } catch {
       toast("마이크 권한을 허용해줘.");
     }
@@ -1498,7 +1559,7 @@ async function init() {
 
   if ("serviceWorker" in navigator) {
     // 새 버전이 적용돼도 화면을 강제로 새로고침하지 않는다 (설정 입력 중 홈으로 튕기는 문제 방지)
-    navigator.serviceWorker.register("./sw.js?v=55", { updateViaCache: "none" })
+    navigator.serviceWorker.register("./sw.js?v=58", { updateViaCache: "none" })
       .then((registration) => registration.update())
       .catch(() => {});
   }

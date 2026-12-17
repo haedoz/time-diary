@@ -559,3 +559,54 @@ main{padding-bottom:190px}
 .photo-grid.count-1 img,.photo-grid.count-1 video{aspect-ratio:auto;max-height:520px;object-fit:contain;background:var(--surface-2)}
 .entry-audio{grid-column:1/-1;display:flex;align-items:center;gap:10px;background:var(--accent-pale);border-radius:16px;padding:12px 14px;color:var(--accent-strong);font-weight:850}
 .entry-audio audio{flex:1;min-width:0}
+
+/* recorder sheet + audio player */
+.recorder-backdrop{position:fixed;inset:0;z-index:90;background:rgba(20,28,40,.28);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.recorder-backdrop[hidden]{display:none}
+.recorder-sheet{position:relative;width:min(560px,100%);background:color-mix(in srgb,var(--surface) 94%,transparent);border-radius:34px;padding:18px 24px 34px;box-shadow:0 24px 70px rgba(35,50,75,.22);text-align:center}
+.recorder-handle{width:52px;height:5px;border-radius:99px;background:var(--line);margin:0 auto 22px}
+.recorder-close{position:absolute;top:16px;right:18px;border:0;background:var(--surface-2);color:var(--muted);width:36px;height:36px;border-radius:50%;font-size:22px}
+.recorder-time{font-size:19px;font-weight:800;color:var(--muted);margin:0}
+.recorder-wave{height:86px;display:flex;align-items:center;justify-content:center;gap:3px;margin:28px 0 8px}
+.recorder-wave i{width:3px;border-radius:99px;background:color-mix(in srgb,var(--accent) 42%,white)}
+.recorder-sheet:has(.recording) .recorder-wave i{animation:wavePulse .8s ease-in-out infinite alternate}
+.recorder-wave i:nth-child(3n){animation-delay:.15s}.recorder-wave i:nth-child(4n){animation-delay:.3s}
+@keyframes wavePulse{from{transform:scaleY(.55)}to{transform:scaleY(1.15)}}
+.recorder-label{color:var(--muted);font-size:20px;font-weight:750;margin:18px 0 30px}
+.recorder-toggle{width:82px;height:82px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;margin:auto;box-shadow:0 10px 28px rgba(220,60,70,.18)}
+.recorder-toggle span{width:64px;height:64px;border-radius:50%;background:#ff3b47;transition:.18s}
+.recorder-toggle.recording span{width:34px;height:34px;border-radius:10px}
+.entry-audio{background:linear-gradient(135deg,var(--accent-pale),color-mix(in srgb,var(--accent-pale) 55%,white));border-radius:22px;padding:16px;gap:14px}
+.entry-audio audio{display:none}
+.audio-play{width:46px;height:46px;flex:0 0 auto;border:0;border-radius:50%;background:var(--accent);color:white;font-size:17px;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
+.audio-main{flex:1;min-width:0}
+.audio-meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;margin-bottom:10px}
+.audio-time{font-weight:850;color:var(--text)}
+.audio-wave{height:34px;display:flex;align-items:center;gap:2px;overflow:hidden}
+.audio-wave i{width:3px;flex:0 0 auto;border-radius:99px;background:color-mix(in srgb,var(--accent) 38%,white)}
+.audio-wave i.played{background:var(--accent)}
+
+/* lightbox, smaller time, pretty actions/audio */
+html,body{touch-action:pan-x pan-y}
+.time-chip{padding:4px 6px;font-size:.68rem}
+.entry-actions{gap:7px;margin-top:12px}
+.entry-actions button{border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:999px;padding:7px 14px;font-size:.78rem;font-weight:800}
+.entry-actions button[data-action="delete"]{background:#fff1f2;color:#e11d48;border-color:#fecdd3}
+.photo-grid img,.photo-grid video,.media-grid img,.media-grid video{cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:120;background:rgba(8,12,20,.94);display:grid;place-items:center;overflow:hidden}
+.lightbox[hidden]{display:none}
+.lightbox-stage{width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
+.lightbox-stage img,.lightbox-stage video{max-width:100%;max-height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-drag:none}
+#lightboxClose{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:white;font-size:28px;backdrop-filter:blur(10px)}
+.entry-audio{box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 10px 24px color-mix(in srgb,var(--accent) 12%,transparent)}
+.audio-seek{width:100%;margin-top:8px;accent-color:var(--accent);height:22px;cursor:pointer}
+
+/* font choices */
+:root{--app-font:-apple-system,BlinkMacSystemFont,"Noto Sans KR","Apple SD Gothic Neo",sans-serif}
+html[data-fontfamily="serif"]{--app-font:"Noto Serif KR","Apple SD Gothic Neo",serif}
+html[data-fontfamily="rounded"]{--app-font:"Gowun Dodum","Apple SD Gothic Neo",sans-serif}
+html[data-fontfamily="hand"]{--app-font:"Gaegu","Apple SD Gothic Neo",cursive}
+body,button,input,textarea,select{font-family:var(--app-font)}
+.font-segmented button[data-value="serif"]{font-family:"Noto Serif KR",serif}
+.font-segmented button[data-value="rounded"]{font-family:"Gowun Dodum",sans-serif}
+.font-segmented button[data-value="hand"]{font-family:"Gaegu",cursive;font-size:1.05em}
